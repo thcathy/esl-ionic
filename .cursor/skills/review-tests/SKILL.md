@@ -46,6 +46,8 @@ Review unit/e2e tests related to **current changes** or a **user-specified path*
 - E2E for critical flows only (start practice, login callback) — not every UI tweak
 
 **Delete or trim** when:
+- The test only visits a branch, renders a tag, or proves a method was called (see `.cursor/rules/unit-tests.mdc`)
+- A stub writes the values the test then reads
 - Duplicate coverage of the same behavior (same asserts, different wording)
 - Testing private implementation details (`private` methods, internal spy call order with no user impact)
 - Asserting framework/library behavior (`TestBed` creates the component, Angular binds `@Input`)

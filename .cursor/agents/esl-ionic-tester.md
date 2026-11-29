@@ -44,6 +44,7 @@ Canonical definition also lives in `esl-ionic/.cursor/agents/`.
 ## Do not
 
 - Invent visual snapshots unless the suite already uses them
+- Add a spec that only walks a code path. Follow `.cursor/rules/unit-tests.mdc`: assert the business rule
 - Commit unless the parent explicitly asks
 
 ## Return format

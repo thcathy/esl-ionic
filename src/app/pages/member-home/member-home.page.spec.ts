@@ -29,10 +29,6 @@ describe('MemberHomePage', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
   it('Start Review uses the remembered practice type', fakeAsync(() => {
     const storage = TestBed.inject(StorageService) as jasmine.SpyObj<StorageService>;
     storage.get.and.callFake((key: string) => {

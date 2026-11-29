@@ -95,31 +95,22 @@ describe('DictationPracticePage', () => {
       expect(component.hideAppFooter).toBeTrue();
     });
 
-    it('stays visible in puzzle mode because that keyboard is disabled', () => {
-      component.dictation = { options: { practiceType: VocabPracticeType.Puzzle } } as any;
+    it('stays visible when the practice has no spell keyboard', () => {
       component.isKeyboardActive = true;
-      expect(component.hideAppFooter).toBeFalse();
-    });
 
-    it('stays visible for Write on paper', () => {
+      component.dictation = { options: { practiceType: VocabPracticeType.Puzzle } } as any;
+      expect(component.hideAppFooter).toBeFalse();
+
       component.dictation = { options: { practiceType: VocabPracticeType.Paper } } as any;
-      component.isKeyboardActive = true;
       expect(component.hideAppFooter).toBeFalse();
     });
   });
 
   describe('showAnswerKeyboard', () => {
-    it('stays hidden until a dictation is loaded', () => {
-      component.dictation = null;
-      expect(component.showAnswerKeyboard).toBeFalse();
-    });
-
-    it('stays hidden for Write on paper', () => {
+    it('hides the answer keyboard for Write on paper and shows it for spelling', () => {
       component.dictation = { options: { practiceType: VocabPracticeType.Paper } } as any;
       expect(component.showAnswerKeyboard).toBeFalse();
-    });
 
-    it('shows for a loaded spelling dictation', () => {
       component.dictation = { options: { practiceType: VocabPracticeType.Spell } } as any;
       expect(component.showAnswerKeyboard).toBeTrue();
     });

@@ -18,41 +18,6 @@ describe('VocabPracticeTypeSelectorComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('lists Spelling, Puzzle, and Write on paper in a vertical list', () => {
-    fixture.detectChanges();
-    const options = fixture.nativeElement.querySelectorAll('.practice-type-option');
-    const text = fixture.nativeElement.textContent;
-
-    expect(options.length).toBe(3);
-    expect(fixture.nativeElement.querySelector('ion-col')).toBeNull();
-    expect(text).toContain('Practice Method');
-    expect(text).toContain('Spelling');
-    expect(text).toContain('Puzzle');
-    expect(text).toContain('Write on paper');
-    expect(text).toContain('Listen, write, then check.');
-    expect(text).not.toContain('Auto play next');
-  });
-
-  it('shows Write on paper playback options only while that type is selected', () => {
-    component.selectedType = VocabPracticeType.Paper;
-    fixture.detectChanges();
-
-    const text = fixture.nativeElement.textContent;
-    expect(text).toContain('Auto play next');
-    expect(text).toContain('Repeat');
-    expect(text).not.toContain('Pause');
-    expect(text).not.toContain('Used when Auto play next is on.');
-  });
-
-  it('shows Pause only after Auto play next is turned on', () => {
-    component.selectedType = VocabPracticeType.Paper;
-    component.autoPlayNext = true;
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Pause');
-    expect(fixture.nativeElement.querySelectorAll('.type-example').length).toBe(3);
-  });
-
   it('keeps Write on paper when the selection changes', () => {
     fixture.detectChanges();
     spyOn(component.selectedTypeChange, 'emit');

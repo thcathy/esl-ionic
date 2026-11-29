@@ -244,20 +244,6 @@ describe('PracticeCompletePage', () => {
       expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
     }));
 
-    it('does not save Write on paper history when logged out', fakeAsync(() => {
-      defaultInput.dictation = TestData.fillInDictation();
-      defaultInput.dictation.options = { practiceType: VocabPracticeType.Paper };
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
-      authServiceSpy.isAuthenticated.and.returnValue(false);
-
-      component.ionViewWillEnter();
-      tick();
-
-      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
-      expect(vocabPracticeServiceSpy.saveHistory).not.toHaveBeenCalled();
-    }));
-
     it('should call member vocabulary save history if dictation is generated', fakeAsync(() => {
       defaultInput.dictation = TestData.generateDictation();
       defaultInput.dictation.options.practiceType = VocabPracticeType.Spell;
