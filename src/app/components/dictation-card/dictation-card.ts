@@ -71,7 +71,7 @@ export class DictationCardComponent implements OnInit {
       this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType),
     ]);
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
-    this.practiceType = this.resolvePracticeType(
+    this.practiceType = resolveVocabPracticeType(
       this.dictation?.options?.practiceType || savedPracticeType
     );
   }
@@ -191,11 +191,11 @@ export class DictationCardComponent implements OnInit {
   }
 
   getSelectedPracticeType(): VocabPracticeType {
-    return this.resolvePracticeType(this.practiceType);
+    return resolveVocabPracticeType(this.practiceType);
   }
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
-    const resolvedType = this.resolvePracticeType(practiceType ?? this.practiceType);
+    const resolvedType = resolveVocabPracticeType(practiceType ?? this.practiceType);
     this.practiceType = resolvedType;
     this.persistStartOptions(resolvedType);
 
@@ -226,10 +226,6 @@ export class DictationCardComponent implements OnInit {
     return mode === UIOptionsService.voiceMode.local
       ? UIOptionsService.voiceMode.local
       : UIOptionsService.voiceMode.online;
-  }
-
-  private resolvePracticeType(type: VocabPracticeType): VocabPracticeType {
-    return resolveVocabPracticeType(type);
   }
 
 }
