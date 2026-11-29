@@ -29,7 +29,7 @@ describe('VocabPracticeTypeSelectorComponent', () => {
     expect(text).toContain('Spelling');
     expect(text).toContain('Puzzle');
     expect(text).toContain('Write on paper');
-    expect(text).toContain('Listen, write on paper, then check your answers.');
+    expect(text).toContain('Listen, write, then check.');
     expect(text).not.toContain('Auto play next');
   });
 
