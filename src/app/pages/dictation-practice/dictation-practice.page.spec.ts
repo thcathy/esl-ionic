@@ -157,12 +157,17 @@ describe('DictationPracticePage', () => {
       expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
     });
 
-    it('knows when a row is still unmarked', () => {
+    it('mark all replaces every row', () => {
       component.paperMarks = [true, null, false];
-      expect(component.hasUnmarkedPaper).toBeTrue();
 
-      component.paperMarks = [true, false, true];
-      expect(component.hasUnmarkedPaper).toBeFalse();
+      component.markAllPaper(false);
+
+      expect(component.paperMarks).toEqual([false, false, false]);
+
+      component.markAllPaper(true);
+
+      expect(component.paperMarks).toEqual([true, true, true]);
+      expect(component.canFinishPaper).toBeTrue();
     });
 
     it('keeps Finish disabled until every item is ticked', () => {
@@ -177,20 +182,6 @@ describe('DictationPracticePage', () => {
       component.setPaperMark(1, false);
       expect(component.canFinishPaper).toBeFalse();
       component.setPaperMark(2, true);
-      expect(component.canFinishPaper).toBeTrue();
-    });
-
-    it('mark all fills only unmarked items', () => {
-      component.paperMarks = [true, null, false];
-
-      component.markUnmarkedPaper(false);
-
-      expect(component.paperMarks).toEqual([true, false, false]);
-
-      component.paperMarks = [null, true, null];
-      component.markUnmarkedPaper(true);
-
-      expect(component.paperMarks).toEqual([true, true, true]);
       expect(component.canFinishPaper).toBeTrue();
     });
 

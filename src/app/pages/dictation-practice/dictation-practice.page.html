@@ -42,15 +42,15 @@
                 </button>
               </div>
             }
-            <div class="paper-mark-row paper-mark-all" [class.is-idle]="!hasUnmarkedPaper">
+            <div class="paper-mark-row paper-mark-all">
               <span></span>
               <span></span>
               <button type="button" class="paper-icon-btn"
-                (click)="markUnmarkedPaper(true)" [attr.aria-label]="'Mark remaining correct'|translate">
+                (click)="markAllPaper(true)" [attr.aria-label]="'Mark all correct'|translate">
                 <fa-icon icon="list-check"></fa-icon>
               </button>
               <button type="button" class="paper-icon-btn"
-                (click)="markUnmarkedPaper(false)" [attr.aria-label]="'Mark remaining wrong'|translate">
+                (click)="markAllPaper(false)" [attr.aria-label]="'Mark all wrong'|translate">
                 <fa-icon icon="xmarks-lines"></fa-icon>
               </button>
             </div>
