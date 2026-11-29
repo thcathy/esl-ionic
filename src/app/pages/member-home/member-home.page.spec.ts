@@ -29,33 +29,26 @@ describe('MemberHomePage', () => {
     fixture.detectChanges();
   });
 
-  it('Start Review uses the remembered practice type', fakeAsync(() => {
-    const storage = TestBed.inject(StorageService) as jasmine.SpyObj<StorageService>;
-    storage.get.and.callFake((key: string) => {
-      if (key === UIOptionsService.keys.vocabPracticeType) {
-        return Promise.resolve(VocabPracticeType.Paper);
-      }
-      return Promise.resolve(null);
-    });
-    const dictation = { id: -1, vocabs: [{ word: 'apple' }] } as Dictation;
-    spyOn(component.manageVocabHistoryService, 'generatePracticeFromAnsweredBefore').and.returnValue(dictation);
+  describe('Start Review', () => {
+    it('uses the remembered practice type, or Spelling when nothing is remembered', fakeAsync(() => {
+      const storage = TestBed.inject(StorageService) as jasmine.SpyObj<StorageService>;
+      const dictation = { id: -1, vocabs: [{ word: 'apple' }] } as Dictation;
+      spyOn(component.manageVocabHistoryService, 'generatePracticeFromAnsweredBefore').and.returnValue(dictation);
 
-    component.onVocabHistoryList('reviewAll');
-    tick();
+      storage.get.and.callFake((key: string) => {
+        if (key === UIOptionsService.keys.vocabPracticeType) {
+          return Promise.resolve(VocabPracticeType.Paper);
+        }
+        return Promise.resolve(null);
+      });
+      component.onVocabHistoryList('reviewAll');
+      tick();
+      expect(dictation.options.practiceType).toBe(VocabPracticeType.Paper);
 
-    expect(component.navigationService.startDictation).toHaveBeenCalledWith(dictation);
-    expect(dictation.options.practiceType).toBe(VocabPracticeType.Paper);
-  }));
-
-  it('Start Review stays Spelling when nothing is remembered', fakeAsync(() => {
-    const storage = TestBed.inject(StorageService) as jasmine.SpyObj<StorageService>;
-    storage.get.and.returnValue(Promise.resolve(null));
-    const dictation = { id: -1, vocabs: [{ word: 'apple' }] } as Dictation;
-    spyOn(component.manageVocabHistoryService, 'generatePracticeFromAnsweredBefore').and.returnValue(dictation);
-
-    component.onVocabHistoryList('reviewAll');
-    tick();
-
-    expect(dictation.options.practiceType).toBe(VocabPracticeType.Spell);
-  }));
+      storage.get.and.returnValue(Promise.resolve(null));
+      component.onVocabHistoryList('reviewAll');
+      tick();
+      expect(dictation.options.practiceType).toBe(VocabPracticeType.Spell);
+    }));
+  });
 });

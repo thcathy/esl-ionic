@@ -79,31 +79,114 @@ describe('PracticeCompletePage', () => {
     };
   });
 
-  it('should not call create history if history stored is true', fakeAsync(() => {
-    defaultInput.dictation = TestData.instantDictation();
-    defaultInput.historyStored = true;
-    const params = { 'practiceCompletePageInput': defaultInput };
-    storageSpy.get.and.callFake((param) => params[param]);
-    authServiceSpy.isAuthenticated.and.returnValue(true);
+  describe('history', () => {
+    it('does not save when history was already stored', fakeAsync(() => {
+      defaultInput.dictation = TestData.instantDictation();
+      defaultInput.historyStored = true;
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      authServiceSpy.isAuthenticated.and.returnValue(true);
 
-    component.ionViewWillEnter();
+      component.ionViewWillEnter();
 
-    expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
-  }));
+      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
+    }));
 
-  it('should not call save history if not login', fakeAsync(() => {
-    defaultInput.dictation = TestData.generateDictation();
-    const params = { 'practiceCompletePageInput': defaultInput };
-    storageSpy.get.and.callFake((param) => params[param]);
-    authServiceSpy.isAuthenticated.and.returnValue(false);
+    it('does not save when logged out', fakeAsync(() => {
+      defaultInput.dictation = TestData.generateDictation();
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      authServiceSpy.isAuthenticated.and.returnValue(false);
 
-    component.ionViewWillEnter();
-    tick();
-    fixture.detectChanges();
-    expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(0);
-    expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(0);
-    expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
-  }));
+      component.ionViewWillEnter();
+      tick();
+      fixture.detectChanges();
+      expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(0);
+      expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(0);
+      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
+    }));
+
+    it('does not save Puzzle', fakeAsync(() => {
+      defaultInput.dictation.options.practiceType = VocabPracticeType.Puzzle;
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      component.ionViewWillEnter();
+      tick();
+
+      expect(vocabPracticeServiceSpy.saveHistory).toHaveBeenCalledTimes(0);
+      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledTimes(0);
+    }));
+
+    describe('Write on paper', () => {
+      it('saves a Fill-in list with the tick and an empty answer', fakeAsync(() => {
+        const histories = [
+          { answer: '', correct: true, question: { word: 'apple' } },
+          { answer: '', correct: false, question: { word: 'playground' } },
+        ];
+        defaultInput.dictation = TestData.fillInDictation();
+        defaultInput.dictation.options = { practiceType: VocabPracticeType.Paper };
+        defaultInput.histories = histories;
+        defaultInput.mark = 1;
+        const params = { 'practiceCompletePageInput': defaultInput };
+        storageSpy.get.and.callFake((param) => params[param]);
+        authServiceSpy.isAuthenticated.and.returnValue(true);
+        dictationServiceSpy.createVocabDictationHistory.and.returnValue(of(defaultInput.dictation));
+
+        component.ionViewWillEnter();
+        tick();
+
+        expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledWith(
+          defaultInput.dictation,
+          1,
+          histories,
+        );
+        expect(vocabPracticeServiceSpy.saveHistory).not.toHaveBeenCalled();
+      }));
+
+      it('saves a generated list instead of skipping it like Puzzle', fakeAsync(() => {
+        defaultInput.dictation = TestData.generateDictation();
+        defaultInput.dictation.options.practiceType = VocabPracticeType.Paper;
+        const params = { 'practiceCompletePageInput': defaultInput };
+        storageSpy.get.and.callFake((param) => params[param]);
+        authServiceSpy.isAuthenticated.and.returnValue(true);
+
+        component.ionViewWillEnter();
+        tick();
+
+        expect(vocabPracticeServiceSpy.saveHistory).toHaveBeenCalledTimes(1);
+        expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
+      }));
+    });
+
+    it('saves a generated spelling list to member vocabulary', fakeAsync(() => {
+      defaultInput.dictation = TestData.generateDictation();
+      defaultInput.dictation.options.practiceType = VocabPracticeType.Spell;
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      component.ionViewWillEnter();
+      tick();
+
+      expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(1);
+      expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(1);
+      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
+    }));
+
+    it('saves a Select list to member vocabulary', fakeAsync(() => {
+      defaultInput.dictation = TestData.selectDictation();
+      defaultInput.dictation.options.practiceType = VocabPracticeType.Spell;
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      component.ionViewWillEnter();
+      tick();
+
+      expect(component.showOpenMyVocabulary()).toBeTrue();
+      expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(1);
+      expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(1);
+      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
+    }));
+  });
 
   describe('generate dictation', () => {
     beforeEach(fakeAsync(() => {
@@ -191,87 +274,6 @@ describe('PracticeCompletePage', () => {
       expect(dictationInParam.options.vocabPracticeHistories?.length).toEqual(0);
     }));
 
-  });
-
-  describe('test createHistory', () => {
-    it('do not create history for practice type is puzzle', fakeAsync(() => {
-      defaultInput.dictation.options.practiceType = VocabPracticeType.Puzzle;
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
-      component.ionViewWillEnter();
-      tick();
-
-      expect(vocabPracticeServiceSpy.saveHistory).toHaveBeenCalledTimes(0);
-      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledTimes(0);
-    }));
-
-    it('saves FillIn Write on paper history with the tick and an empty answer', fakeAsync(() => {
-      const histories = [
-        { answer: '', correct: true, question: { word: 'apple' } },
-        { answer: '', correct: false, question: { word: 'playground' } },
-      ];
-      defaultInput.dictation = TestData.fillInDictation();
-      defaultInput.dictation.options = { practiceType: VocabPracticeType.Paper };
-      defaultInput.histories = histories;
-      defaultInput.mark = 1;
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
-      authServiceSpy.isAuthenticated.and.returnValue(true);
-      dictationServiceSpy.createVocabDictationHistory.and.returnValue(of(defaultInput.dictation));
-
-      component.ionViewWillEnter();
-      tick();
-
-      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledWith(
-        defaultInput.dictation,
-        1,
-        histories,
-      );
-      expect(vocabPracticeServiceSpy.saveHistory).not.toHaveBeenCalled();
-    }));
-
-    it('saves generated Write on paper history instead of skipping it like Puzzle', fakeAsync(() => {
-      defaultInput.dictation = TestData.generateDictation();
-      defaultInput.dictation.options.practiceType = VocabPracticeType.Paper;
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
-      authServiceSpy.isAuthenticated.and.returnValue(true);
-
-      component.ionViewWillEnter();
-      tick();
-
-      expect(vocabPracticeServiceSpy.saveHistory).toHaveBeenCalledTimes(1);
-      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
-    }));
-
-    it('should call member vocabulary save history if dictation is generated', fakeAsync(() => {
-      defaultInput.dictation = TestData.generateDictation();
-      defaultInput.dictation.options.practiceType = VocabPracticeType.Spell;
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
-      authServiceSpy.isAuthenticated.and.returnValue(true);
-      component.ionViewWillEnter();
-      tick();
-
-      expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(1);
-      expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(1);
-      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
-    }));
-
-    it('should call member vocabulary save history if dictation source is Select and show go to my vocabulary button', fakeAsync(() => {
-      defaultInput.dictation = TestData.selectDictation();
-      defaultInput.dictation.options.practiceType = VocabPracticeType.Spell;
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
-      authServiceSpy.isAuthenticated.and.returnValue(true);
-      component.ionViewWillEnter();
-      tick();
-
-      expect(component.showOpenMyVocabulary()).toBeTrue();
-      expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(1);
-      expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(1);
-      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
-    }));
   });
 
   describe('in-app review', () => {

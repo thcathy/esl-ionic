@@ -37,9 +37,10 @@ Canonical definition also lives in `esl-ionic/.cursor/agents/`.
 ## Workflow
 
 1. Map changed files → existing specs
-2. Write/update specs for happy path + key edge cases (lifecycle, auth, i18n keys if critical)
-3. Run targeted tests from `esl-ionic/`
-4. Return pass/fail + remaining risk
+2. Write/update specs for the business rules
+3. Regroup the spec: cases for one rule share a `describe` named for that rule (`.cursor/rules/unit-tests.mdc`)
+4. Run targeted tests from `esl-ionic/`
+5. Return pass/fail + remaining risk
 
 ## Do not
 

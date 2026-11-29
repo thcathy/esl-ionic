@@ -17,7 +17,8 @@ describe('PracticeHistoryListComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('shows Write on paper records in list order without a typed answer', () => {
+  describe('Write on paper', () => {
+    it('shows records in list order without a typed answer', () => {
     component.chronological = true;
     component.mark = 1;
     component.histories = [
@@ -33,5 +34,6 @@ describe('PracticeHistoryListComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('apple');
     expect(fixture.nativeElement.textContent).toContain('playground');
     expect(fixture.nativeElement.textContent).not.toContain('—');
+    });
   });
 });

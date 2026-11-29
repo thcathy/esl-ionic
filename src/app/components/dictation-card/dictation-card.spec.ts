@@ -76,7 +76,7 @@ describe('DictationCardComponent', () => {
     });
   });
 
-  describe('dictation source is Select', () => {
+  describe('learnt words', () => {
     beforeEach(() => {
       component.dictation = TestData.selectDictation();
     });
@@ -102,8 +102,8 @@ describe('DictationCardComponent', () => {
     }));
   });
 
-  describe('start option persistence', () => {
-    it('load saved voice mode and practice type on init', async () => {
+  describe('remembered practice', () => {
+    it('uses the dictation type over the remembered type, and loads the voice', async () => {
       component.dictation = TestData.fillInDictation();
       component.dictation.options = {practiceType: VocabPracticeType.Puzzle} as any;
       spyOn(uiOptionsService, 'loadOption').and.callFake((key: string) => {
@@ -122,6 +122,23 @@ describe('DictationCardComponent', () => {
       expect(component.practiceType).toBe(VocabPracticeType.Puzzle);
     });
 
+    it('uses a remembered Write on paper type when the dictation has none', async () => {
+      component.dictation = TestData.fillInDictation();
+      component.dictation.options = {} as any;
+      spyOn(uiOptionsService, 'loadOption').and.callFake((key: string) => {
+        if (key === UIOptionsService.keys.vocabPracticeType) {
+          return Promise.resolve(VocabPracticeType.Paper);
+        }
+        return Promise.resolve(null);
+      });
+
+      await component.ngOnInit();
+
+      expect(component.practiceType).toBe(VocabPracticeType.Paper);
+    });
+  });
+
+  describe('starting', () => {
     it('starts with the chosen type and voice', fakeAsync(() => {
       spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
       component.selectedVoiceMode = UIOptionsService.voiceMode.local;
@@ -145,21 +162,6 @@ describe('DictationCardComponent', () => {
       expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Paper);
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPracticeType, VocabPracticeType.Paper);
     }));
-
-    it('loads a remembered Write on paper type when the dictation has none', async () => {
-      component.dictation = TestData.fillInDictation();
-      component.dictation.options = {} as any;
-      spyOn(uiOptionsService, 'loadOption').and.callFake((key: string) => {
-        if (key === UIOptionsService.keys.vocabPracticeType) {
-          return Promise.resolve(VocabPracticeType.Paper);
-        }
-        return Promise.resolve(null);
-      });
-
-      await component.ngOnInit();
-
-      expect(component.practiceType).toBe(VocabPracticeType.Paper);
-    });
   });
 
   describe('copy dictation', () => {

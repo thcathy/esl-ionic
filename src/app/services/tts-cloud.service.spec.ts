@@ -113,7 +113,8 @@ describe('TtsCloudService', () => {
       expect(secondPlayAudio.play).toHaveBeenCalled();
     });
 
-    it('playAudioUrl waits until playback ends when asked', async () => {
+    describe('waiting until playback ends', () => {
+      it('playAudioUrl waits until playback ends when asked', async () => {
       const listeners: Record<string, () => void> = {};
       const fakeAudio: any = {
         play: jasmine.createSpy().and.resolveTo(undefined),
@@ -152,6 +153,7 @@ describe('TtsCloudService', () => {
 
       await expectAsync(pending).toBeResolvedTo(true);
       expect(fakeAudio.pause).toHaveBeenCalled();
+      });
     });
   });
 });

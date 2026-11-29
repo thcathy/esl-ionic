@@ -32,6 +32,7 @@ Review unit/e2e tests related to **current changes** or a **user-specified path*
 3. **Score each `it` / e2e case** (needed? clean? duplicate?).
 4. **Act**
    - Delete or trim unneeded tests.
+   - Regroup what remains so one business rule is one `describe` (see `.cursor/rules/unit-tests.mdc`).
    - Rewrite brittle or unclear tests that are still valuable.
    - Update expectations when production APIs changed; remove dead expectations.
 5. **Run** relevant tests when feasible (`npm run test-dev` or targeted `--include=...`).
