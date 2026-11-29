@@ -124,8 +124,18 @@
   justify-items: center;
 
   .paper-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .paper-icon-btn::part(native) {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
   }
 
   &.is-idle {
