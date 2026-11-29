@@ -121,10 +121,9 @@ export class MemberHomePage implements OnInit {
       const dictation = this.manageVocabHistoryService.generatePracticeFromAnsweredBefore();
       const savedType = await this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType);
       dictation.options = {
-        ...(dictation.options ?? {}),
         practiceType: resolveVocabPracticeType(savedType),
       };
-      this.navigationService.startDictation(dictation);
+      await this.navigationService.startDictation(dictation);
     } else if (value === 'reviewSelected') {
       this.presentVocabSelectionModal();
     }

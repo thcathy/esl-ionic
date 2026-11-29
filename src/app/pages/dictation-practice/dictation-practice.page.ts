@@ -248,15 +248,7 @@ export class DictationPracticePage {
       state: 'in',
     }));
     this.mark = this.histories.filter(history => history.correct).length;
-    this.analytics.practiceDidComplete({
-      itemCount: this.histories.length,
-      correctCount: this.mark,
-    });
-    this.navigationService.practiceComplete({
-      dictation: this.dictation,
-      histories: this.histories,
-      mark: this.mark,
-    });
+    this.completePractice();
   }
 
   showPhonics() {
@@ -282,13 +274,7 @@ export class DictationPracticePage {
 
   nextQuestion() {
     if (this.end()) {
-      this.analytics.practiceDidComplete({
-        itemCount: this.histories.length,
-        correctCount: this.mark,
-      });
-      this.navigationService.practiceComplete({
-        dictation : this.dictation, histories: this.histories, mark: this.mark
-      });
+      this.completePractice();
       return;
     }
     this.questionIndex++;
@@ -310,21 +296,29 @@ export class DictationPracticePage {
 
   private async playPaperQuestion(fromQuestion: boolean): Promise<void> {
     const run = ++this.paperPlaybackId;
-    const times = fromQuestion ? this.paperRepeat : 1;
-    for (let i = 0; i < times; i++) {
-      if (run !== this.paperPlaybackId || this.paperMarking) {
-        return;
-      }
-      await this.speakPaperAndWait(this.questionIndex);
-    }
-    if (!fromQuestion || !this.paperAutoPlay || run !== this.paperPlaybackId || this.paperMarking) {
+    const spoken = await this.speakPaperRepeats(fromQuestion ? this.paperRepeat : 1, run);
+    if (!spoken || !fromQuestion || !this.paperAutoPlay) {
       return;
     }
     const continued = await this.waitForPaperPause(run);
-    if (!continued || run !== this.paperPlaybackId || this.paperMarking) {
-      return;
+    if (continued && this.paperRunActive(run)) {
+      this.onPaperNext();
     }
-    this.onPaperNext();
+  }
+
+  private paperRunActive(run: number): boolean {
+    return run === this.paperPlaybackId && !this.paperMarking;
+  }
+
+  private async speakPaperRepeats(remaining: number, run: number): Promise<boolean> {
+    if (!this.paperRunActive(run)) {
+      return false;
+    }
+    if (remaining <= 0) {
+      return true;
+    }
+    await this.speakPaperAndWait(this.questionIndex);
+    return this.speakPaperRepeats(remaining - 1, run);
   }
 
   private speakPaperAndWait(index: number): Promise<unknown> {
@@ -361,6 +355,18 @@ export class DictationPracticePage {
     this.paperPauseResolve = null;
     resolve?.(false);
     this.speechService.stop();
+  }
+
+  private completePractice() {
+    this.analytics.practiceDidComplete({
+      itemCount: this.histories.length,
+      correctCount: this.mark,
+    });
+    void this.navigationService.practiceComplete({
+      dictation: this.dictation,
+      histories: this.histories,
+      mark: this.mark,
+    });
   }
 
   end = (): boolean => this.questionIndex + 1 >= this.vocabPractices.length;

@@ -76,7 +76,7 @@ export class VocabularyStarterPage implements OnInit {
     const practiceType = resolveVocabPracticeType(this.type.value);
     this.type.setValue(practiceType);
     this.saveInput();
-    this.uiOptionsService.saveOption(UIOptionsService.keys.vocabPracticeType, practiceType);
+    void this.uiOptionsService.saveOption(UIOptionsService.keys.vocabPracticeType, practiceType);
     this.vocabPracticeService.generatePractice(this.difficulty.value)
       .subscribe(d => {
         d.options = { practiceType };
