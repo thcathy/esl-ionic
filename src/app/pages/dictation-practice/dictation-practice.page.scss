@@ -117,27 +117,6 @@
 }
 
 .paper-mark-all {
-  border-bottom: none;
-  min-height: 44px;
-  margin-top: 8px;
-  padding-top: 12px;
-  justify-items: center;
-
-  .paper-icon-btn {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
-  }
-
-  .paper-icon-btn::part(native) {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
-    padding: 0;
-  }
-
   &.is-idle {
     opacity: 0.38;
   }
