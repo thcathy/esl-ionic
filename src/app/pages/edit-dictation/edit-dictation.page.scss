@@ -92,7 +92,7 @@ ion-radio span.deselected {
   margin: 6px 10px 2px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  background: rgba(var(--ion-color-medium-rgb), 0.16);
 }
 
 .options-note-row {
@@ -108,7 +108,7 @@ ion-radio span.deselected {
 // Icon height matches one note line so it aligns with the first text line.
 .options-note-row fa-icon {
   flex: 0 0 auto;
-  color: rgba(var(--ion-color-primary-rgb), 0.85);
+  color: var(--ion-color-medium-shade);
   // Override page-level `fa-icon { padding-right: 8px }` — gap handles spacing.
   padding: 0;
   font-size: 0.76rem;
