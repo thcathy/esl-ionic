@@ -47,15 +47,11 @@
               <span></span>
               <ion-button fill="outline" color="primary" shape="round" class="paper-icon-btn is-open"
                 (click)="markUnmarkedPaper(true)" [attr.aria-label]="'Mark remaining correct'|translate">
-                <span class="double-mark" aria-hidden="true">
-                  <fa-icon icon="check"></fa-icon><fa-icon icon="check"></fa-icon>
-                </span>
+                <fa-icon icon="list-check"></fa-icon>
               </ion-button>
               <ion-button fill="outline" color="primary" shape="round" class="paper-icon-btn is-open"
                 (click)="markUnmarkedPaper(false)" [attr.aria-label]="'Mark remaining wrong'|translate">
-                <span class="double-mark" aria-hidden="true">
-                  <fa-icon icon="times"></fa-icon><fa-icon icon="times"></fa-icon>
-                </span>
+                <fa-icon icon="xmarks-lines"></fa-icon>
               </ion-button>
             </div>
             <div class="paper-finish">
