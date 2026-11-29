@@ -157,6 +157,14 @@ describe('DictationPracticePage', () => {
       expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
     });
 
+    it('knows when a row is still unmarked', () => {
+      component.paperMarks = [true, null, false];
+      expect(component.hasUnmarkedPaper).toBeTrue();
+
+      component.paperMarks = [true, false, true];
+      expect(component.hasUnmarkedPaper).toBeFalse();
+    });
+
     it('keeps Finish disabled until every item is ticked', () => {
       component.paperMarking = true;
       component.paperMarks = [null, null, null];

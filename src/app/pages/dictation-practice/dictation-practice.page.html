@@ -19,22 +19,22 @@
           <div class="paper-mark-list">
             @for (question of vocabPractices; track $index; let i = $index) {
               <div class="paper-mark-row">
-                <div class="paper-mark-word">{{ question.word }}</div>
+                <div class="paper-mark-word" [class.is-marked]="paperMarks[i] != null">{{ question.word }}</div>
                 <ion-button fill="outline" color="primary" shape="round" class="paper-icon-btn"
                   (click)="speakPractice(i)" [attr.aria-label]="'Listen'|translate">
                   <fa-icon [icon]="['fas', 'headphones']"></fa-icon>
                 </ion-button>
-                <ion-button shape="round" class="paper-icon-btn"
+                <ion-button shape="round" class="paper-icon-btn" [class.is-open]="paperMarks[i] !== true"
                   [fill]="paperMarks[i] === true ? 'solid' : 'outline'"
-                  [color]="paperMarks[i] === true ? 'success' : 'medium'"
+                  [color]="paperMarks[i] === true ? 'success' : 'dark'"
                   [attr.aria-pressed]="paperMarks[i] === true"
                   [attr.aria-label]="'Mark correct'|translate"
                   (click)="setPaperMark(i, true)">
                   <fa-icon icon="check"></fa-icon>
                 </ion-button>
-                <ion-button shape="round" class="paper-icon-btn"
+                <ion-button shape="round" class="paper-icon-btn" [class.is-open]="paperMarks[i] !== false"
                   [fill]="paperMarks[i] === false ? 'solid' : 'outline'"
-                  [color]="paperMarks[i] === false ? 'danger' : 'medium'"
+                  [color]="paperMarks[i] === false ? 'danger' : 'dark'"
                   [attr.aria-pressed]="paperMarks[i] === false"
                   [attr.aria-label]="'Mark wrong'|translate"
                   (click)="setPaperMark(i, false)">
@@ -42,16 +42,16 @@
                 </ion-button>
               </div>
             }
-            <div class="paper-mark-row paper-mark-all">
+            <div class="paper-mark-row paper-mark-all" [class.is-idle]="!hasUnmarkedPaper">
               <span></span>
               <span></span>
-              <ion-button fill="outline" color="primary" shape="round" class="paper-icon-btn"
+              <ion-button fill="outline" color="primary" shape="round" class="paper-icon-btn is-open"
                 (click)="markUnmarkedPaper(true)" [attr.aria-label]="'Mark remaining correct'|translate">
                 <span class="double-mark" aria-hidden="true">
                   <fa-icon icon="check"></fa-icon><fa-icon icon="check"></fa-icon>
                 </span>
               </ion-button>
-              <ion-button fill="outline" color="primary" shape="round" class="paper-icon-btn"
+              <ion-button fill="outline" color="primary" shape="round" class="paper-icon-btn is-open"
                 (click)="markUnmarkedPaper(false)" [attr.aria-label]="'Mark remaining wrong'|translate">
                 <span class="double-mark" aria-hidden="true">
                   <fa-icon icon="times"></fa-icon><fa-icon icon="times"></fa-icon>

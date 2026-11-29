@@ -127,6 +127,10 @@ export class DictationPracticePage {
       && this.paperMarks.every(mark => mark !== null);
   }
 
+  get hasUnmarkedPaper(): boolean {
+    return this.paperMarks.some(mark => mark === null);
+  }
+
   private get paperRepeat(): number {
     const count = this.dictation?.options?.repeatCount;
     return count === 2 || count === 3 ? count : 1;

@@ -110,14 +110,29 @@
 
 .paper-mark-all {
   border-bottom: none;
-  min-height: 48px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding-top: 12px;
   justify-items: center;
+
+  .paper-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  &.is-idle {
+    opacity: 0.38;
+  }
 }
 
 .paper-mark-word {
   font-size: 1.15rem;
   padding-left: 4px;
   overflow-wrap: anywhere;
+
+  &.is-marked {
+    color: #5c5c5c;
+  }
 }
 
 .paper-icon-btn {
@@ -126,6 +141,22 @@
   width: 40px;
   height: 40px;
   margin: 0;
+
+  &.is-open {
+    --background: transparent;
+    --background-activated: transparent;
+    --background-activated-opacity: 0;
+    --background-focused: transparent;
+    --background-focused-opacity: 0;
+    --background-hover: transparent;
+    --background-hover-opacity: 0;
+    --ripple-color: transparent;
+  }
+
+  &.is-open[color='dark'] {
+    --color: var(--ion-color-dark);
+    --border-color: var(--ion-color-dark);
+  }
 }
 
 .double-mark {
@@ -142,12 +173,25 @@
   flex-direction: column;
   align-items: flex-end;
   margin-top: 12px;
+
+  ion-button.button-disabled {
+    opacity: 1;
+    --background: transparent;
+    --border-width: 1px;
+    --border-style: solid;
+    --border-color: var(--ion-color-primary);
+    --color: var(--ion-color-primary-shade);
+    --ripple-color: transparent;
+    --background-hover: transparent;
+    --background-activated: transparent;
+    --background-focused: transparent;
+  }
 }
 
 .paper-finish-hint {
   margin-top: 4px;
-  font-size: 0.85rem;
-  color: var(--ion-color-medium);
+  font-size: 0.9rem;
+  color: #484848;
 }
 
 @include bp.phone {
