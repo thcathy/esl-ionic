@@ -47,7 +47,7 @@ export class DictationCardComponent implements OnInit {
   @ViewChild(VocabPracticeTypeSelectorComponent) practiceTypeSelector?: VocabPracticeTypeSelectorComponent;
 
   recommendState = 'normal';
-  selectedStartPracticeType: VocabPracticeType = VocabPracticeType.Spell;
+  practiceType: VocabPracticeType = VocabPracticeType.Spell;
   selectedVoiceMode = UIOptionsService.voiceMode.online;
   constructor(public navService: NavigationService,
               public dictationHelper: DictationHelper,
@@ -63,7 +63,6 @@ export class DictationCardComponent implements OnInit {
               private readonly shareService: ShareService) {}
 
   get sourceType() { return Dictations.Source; }
-  get practiceType() { return VocabPracticeType; }
   get memberVocabularies() { return (this.dictation?.vocabs ?? []).map(v => v.word).map(w => this.manageVocabHistoryService.findMemberVocabulary(w)); }
 
   async ngOnInit() {
@@ -72,7 +71,7 @@ export class DictationCardComponent implements OnInit {
       this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType),
     ]);
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
-    this.selectedStartPracticeType = this.resolvePracticeType(
+    this.practiceType = this.resolvePracticeType(
       this.dictation?.options?.practiceType || savedPracticeType
     );
   }
@@ -174,7 +173,7 @@ export class DictationCardComponent implements OnInit {
 
   startArticleDictation(): void {
     void this.speechService.ensureVoiceLoaded();
-    const updated = this.prepareStartDictation(this.dictation, this.selectedStartPracticeType);
+    const updated = this.prepareStartDictation(this.dictation, this.practiceType);
     this.navService.startDictation(updated);
   }
 
@@ -192,12 +191,12 @@ export class DictationCardComponent implements OnInit {
   }
 
   getSelectedPracticeType(): VocabPracticeType {
-    return this.resolvePracticeType(this.selectedStartPracticeType);
+    return this.resolvePracticeType(this.practiceType);
   }
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
-    const resolvedType = this.resolvePracticeType(practiceType ?? this.selectedStartPracticeType);
-    this.selectedStartPracticeType = resolvedType;
+    const resolvedType = this.resolvePracticeType(practiceType ?? this.practiceType);
+    this.practiceType = resolvedType;
     this.persistStartOptions(resolvedType);
 
     dictation.options = {

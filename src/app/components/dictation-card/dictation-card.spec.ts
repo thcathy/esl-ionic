@@ -183,7 +183,7 @@ describe('DictationCardComponent', () => {
       await component.ngOnInit();
 
       expect(component.selectedVoiceMode).toBe(UIOptionsService.voiceMode.local);
-      expect(component.selectedStartPracticeType).toBe(VocabPracticeType.Puzzle);
+      expect(component.practiceType).toBe(VocabPracticeType.Puzzle);
     });
 
     it('save voice and practice type when starting vocab dictation', fakeAsync(() => {
@@ -240,7 +240,7 @@ describe('DictationCardComponent', () => {
 
       await component.ngOnInit();
 
-      expect(component.selectedStartPracticeType).toBe(VocabPracticeType.Paper);
+      expect(component.practiceType).toBe(VocabPracticeType.Paper);
     });
   });
 

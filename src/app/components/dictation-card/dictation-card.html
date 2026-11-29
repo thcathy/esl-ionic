@@ -146,8 +146,8 @@
           @if (showPracticeOptions && !dictationHelper.isSentenceDictation(dictation)) {
             <app-vocab-practice-type-selector
               class="start-type-selector"
-              [selectedType]="selectedStartPracticeType"
-              (selectedTypeChange)="selectedStartPracticeType = $event">
+              [selectedType]="practiceType"
+              (selectedTypeChange)="practiceType = $event">
             </app-vocab-practice-type-selector>
           }
 
@@ -164,7 +164,7 @@
 
           @if (showPracticeOptions && !dictationHelper.isSentenceDictation(dictation) && showStartButton) {
             <div class="start-button-row">
-              <ion-button class="action-button start-button" (click)="startVocabDictation(selectedStartPracticeType)">
+              <ion-button class="action-button start-button" (click)="startVocabDictation(practiceType)">
                 <fa-icon [icon]="['fas', 'play']"></fa-icon>&nbsp;{{'Start'|translate}}
               </ion-button>
             </div>
