@@ -111,9 +111,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px 44px 44px;
   align-items: center;
+  justify-items: center;
   column-gap: 8px;
   min-height: 52px;
   border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.28);
+}
+
+.paper-mark-row > .paper-mark-word {
+  justify-self: start;
 }
 
 .paper-mark-all {
@@ -132,26 +137,37 @@
 }
 
 .paper-icon-btn {
-  --padding-start: 0;
-  --padding-end: 0;
+  box-sizing: border-box;
   width: 40px;
   height: 40px;
   margin: 0;
+  padding: 0;
+  border: 1px solid var(--ion-color-primary);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ion-color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  appearance: none;
 
   &.is-open {
-    --background: transparent;
-    --background-activated: transparent;
-    --background-activated-opacity: 0;
-    --background-focused: transparent;
-    --background-focused-opacity: 0;
-    --background-hover: transparent;
-    --background-hover-opacity: 0;
-    --ripple-color: transparent;
+    border-color: var(--ion-color-dark);
+    color: var(--ion-color-dark);
   }
 
-  &.is-open[color='dark'] {
-    --color: var(--ion-color-dark);
-    --border-color: var(--ion-color-dark);
+  &.is-chosen {
+    background: var(--ion-color-success);
+    border-color: var(--ion-color-success);
+    color: #fff;
+  }
+
+  &.is-wrong {
+    background: var(--ion-color-danger);
+    border-color: var(--ion-color-danger);
+    color: #fff;
   }
 }
 
