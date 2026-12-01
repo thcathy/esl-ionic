@@ -12,7 +12,6 @@ export interface SpeakOptions {
   ttsVersion?: string;
   mode?: string;
   pronounceUrl?: string;
-  untilEnd?: boolean;
 }
 
 /**
@@ -34,13 +33,13 @@ export class SpeechService {
     private uiOptionsService: UIOptionsService,
   ) {}
 
-  async speak(text: string, rate = 0.7, untilEnd = false): Promise<void> {
+  async speak(text: string, rate = 0.7): Promise<void> {
     rate = Math.round(rate * 10) / 10;
 
     if (this.appService.isApp()) {
       await this.speakNative(text, rate);
     } else {
-      await this.speakWeb(text, rate, untilEnd);
+      await this.speakWeb(text, rate);
     }
   }
 
@@ -53,7 +52,7 @@ export class SpeechService {
       .catch((reason: unknown) => this.log.warn(JSON.stringify(reason)));
   }
 
-  private speakWeb(text: string, rate: number, untilEnd: boolean): Promise<void> {
+  private speakWeb(text: string, rate: number): Promise<void> {
     this.synth = window.speechSynthesis;
     const voice = this.getWebVoiceSync();
     const lang = voice?.lang ?? 'en-US';
@@ -74,21 +73,14 @@ export class SpeechService {
       utterance.onerror = (ev: SpeechSynthesisErrorEvent) => {
         const msg = (ev as unknown as { message?: string }).message ?? String(ev.error);
         this.log.warn(`TTS error: ${ev.error}`, msg);
-        if (untilEnd) {
-          finish();
-        }
+        finish();
       };
-      if (untilEnd) {
-        this.webSpeakDone = finish;
-        utterance.onend = finish;
-      }
+      this.webSpeakDone = finish;
+      utterance.onend = finish;
 
       this.synth.cancel();
       this.synth.speak(utterance);
       this.synth.resume();
-      if (!untilEnd) {
-        resolve();
-      }
     });
   }
 
@@ -116,9 +108,7 @@ export class SpeechService {
         return 'cloud';
       }
       if (options.pronounceUrl) {
-        const played = options.untilEnd
-          ? await this.ttsCloudService.playAudioUrl(options.pronounceUrl, options.rate, true)
-          : await this.ttsCloudService.playAudioUrl(options.pronounceUrl);
+        const played = await this.ttsCloudService.playAudioUrl(options.pronounceUrl, options.rate);
         if (played) {
           this.log.info(`Pronunciation audio played after cloud fallback: ${options.pronounceUrl}`);
           return 'cloud';
@@ -126,11 +116,7 @@ export class SpeechService {
       }
       this.log.warn(`Online voice unavailable, fallback to local TTS: ${cloud.audioKey}`);
     }
-    if (options.untilEnd) {
-      await this.speak(this.resolveLocalSpeakText(text, options), rate, true);
-    } else {
-      void this.speak(this.resolveLocalSpeakText(text, options), rate);
-    }
+    await this.speak(this.resolveLocalSpeakText(text, options), rate);
     return 'local';
   }
 
@@ -166,9 +152,7 @@ export class SpeechService {
       speakPunctuation: options.speakPunctuation,
       ttsVersion: options.ttsVersion,
     });
-    const playedByCloud = options.untilEnd
-      ? await this.ttsCloudService.playAudioUrl(audioInfo.url, options.rate, true)
-      : await this.ttsCloudService.playAudioUrl(audioInfo.url, options.rate);
+    const playedByCloud = await this.ttsCloudService.playAudioUrl(audioInfo.url, options.rate);
     if (playedByCloud) {
       this.log.info(`Cloud TTS played: ${audioInfo.key}`);
     }

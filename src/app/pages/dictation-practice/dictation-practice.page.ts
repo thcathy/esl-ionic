@@ -2,6 +2,7 @@ import {Component, ViewChild} from '@angular/core';
 import {IonInput} from '@ionic/angular';
 import {of, Subject} from 'rxjs';
 import {mergeMap, tap} from 'rxjs/operators';
+import {VocabPracticeTypeSelectorComponent} from '../../components/vocab-practice-type-selector/vocab-practice-type-selector.component';
 import {VirtualKeyboardEvent} from '../../components/virtual-keyboard/virtual-keyboard';
 import {DictationPreloadComponent, PreloadResult} from '../../components/dictation-preload/dictation-preload.component';
 import {Dictation, PuzzleControls} from '../../entity/dictation';
@@ -26,6 +27,7 @@ import {AnalyticsService} from '../../services/analytics.service';
 export class DictationPracticePage {
   @ViewChild('answerInput') answerInput: IonInput;
   @ViewChild('preload', { static: true }) preload: DictationPreloadComponent;
+  @ViewChild(VocabPracticeTypeSelectorComponent) paperPlayback?: VocabPracticeTypeSelectorComponent;
 
   dictation: Dictation;
   showPreload = true;
@@ -39,6 +41,7 @@ export class DictationPracticePage {
   puzzleControls: PuzzleControls;
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
+  paperSpeaking = false;
   speak$ = new Subject<boolean>();
   private paperPlaybackId = 0;
   private paperPauseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -121,7 +124,7 @@ export class DictationPracticePage {
     return this.dictation != null && this.practiceType !== VocabPracticeType.Paper;
   }
 
-  get canFinishPaper(): boolean {
+  get allPaperMarked(): boolean {
     return this.paperMarks.length > 0
       && this.paperMarks.length === this.vocabPractices.length
       && this.paperMarks.every(mark => mark !== null);
@@ -141,7 +144,7 @@ export class DictationPracticePage {
   }
 
   private get paperPauseMs(): number {
-    const seconds = this.dictation?.options?.pauseSeconds ?? 5;
+    const seconds = this.dictation?.options?.pauseSeconds ?? 3;
     return Math.min(10, Math.max(1, seconds)) * 1000;
   }
 
@@ -155,6 +158,11 @@ export class DictationPracticePage {
     if (n <= maxPerRow) return n;
     const rows = Math.ceil(n / maxPerRow);
     return Math.ceil(n / rows);
+  }
+
+  onPracticePlaybackChange(): void {
+    this.dictation.options = this.dictation.options ?? {};
+    this.paperPlayback?.applyPlaybackOptions(this.dictation.options);
   }
 
   onPreloadCompleted(_result: PreloadResult) {
@@ -191,7 +199,7 @@ export class DictationPracticePage {
   speak() {
     if (this.practiceType === VocabPracticeType.Paper) {
       this.stopPaperPlayback();
-      void this.playPaperQuestion(false);
+      void this.speakPaperQuestion(false);
       this.speak$.next(true);
       return;
     }
@@ -238,7 +246,7 @@ export class DictationPracticePage {
   }
 
   finishPaper() {
-    if (!this.canFinishPaper) {
+    if (!this.allPaperMarked) {
       return;
     }
     this.histories = this.vocabPractices.map((question, index) => ({
@@ -284,7 +292,7 @@ export class DictationPracticePage {
   onNextQuestion() {
     this.preNextQuestion();
     if (this.practiceType === VocabPracticeType.Paper) {
-      void this.playPaperQuestion(true);
+      void this.speakPaperQuestion(true);
       return;
     }
     this.speak();
@@ -294,16 +302,24 @@ export class DictationPracticePage {
     }
   }
 
-  private async playPaperQuestion(fromQuestion: boolean): Promise<void> {
+  private async speakPaperQuestion(fromQuestion: boolean): Promise<void> {
     const run = ++this.paperPlaybackId;
-    const spoken = await this.speakPaperRepeats(fromQuestion ? this.paperRepeat : 1, run);
-    if (!spoken || !fromQuestion || !this.paperAutoPlay) {
+    this.paperSpeaking = true;
+    const spoken = await this.speakPaperRepeats(this.paperRepeat, run);
+    if (!spoken || !this.paperRunActive(run) || !fromQuestion || !this.paperAutoPlay) {
+      if (this.paperPlaybackId === run) {
+        this.paperSpeaking = false;
+      }
       return;
     }
     const continued = await this.waitForPaperPause(run);
-    if (continued && this.paperRunActive(run)) {
-      this.onPaperNext();
+    if (!(continued && this.paperRunActive(run) && this.paperAutoPlay)) {
+      if (this.paperPlaybackId === run) {
+        this.paperSpeaking = false;
+      }
+      return;
     }
+    this.onPaperNext();
   }
 
   private paperRunActive(run: number): boolean {
@@ -317,20 +333,26 @@ export class DictationPracticePage {
     if (remaining <= 0) {
       return true;
     }
-    await this.speakPaperAndWait(this.questionIndex);
+    await this.speakPaperAndWait(this.questionIndex, run);
+    if (remaining === 1 || !this.paperRunActive(run)) {
+      return this.paperRunActive(run);
+    }
+    const continued = await this.waitForPaperPause(run);
+    if (!continued || !this.paperRunActive(run)) {
+      return false;
+    }
     return this.speakPaperRepeats(remaining - 1, run);
   }
 
-  private speakPaperAndWait(index: number): Promise<unknown> {
+  private async speakPaperAndWait(index: number, run: number): Promise<unknown> {
     const question = this.vocabPractices[index];
-    if (!question) {
-      return Promise.resolve();
+    if (!question || !this.paperRunActive(run)) {
+      return;
     }
     return this.speechService.speakByVoiceMode(question.word, {
       speakPunctuation: this.dictation?.options?.speakPunctuation,
       pronounceUrl: question.activePronounceLink,
       rate: this.paperRate,
-      untilEnd: true,
     });
   }
 
@@ -347,6 +369,7 @@ export class DictationPracticePage {
 
   private stopPaperPlayback() {
     this.paperPlaybackId++;
+    this.paperSpeaking = false;
     if (this.paperPauseTimer != null) {
       clearTimeout(this.paperPauseTimer);
       this.paperPauseTimer = null;

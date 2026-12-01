@@ -49,5 +49,17 @@ describe('VocabPracticeTypeSelectorComponent', () => {
       expect(options.speakRate).toBe(0.4);
       expect(options.pauseSeconds).toBe(8);
     });
+
+    it('opens with the saved playback values and keeps a later change', () => {
+      component.playbackSource = { autoPlayNext: true, repeatCount: 3, speakRate: 0.4, pauseSeconds: 8 };
+      expect(component.autoPlayNext).toBeTrue();
+      expect(component.repeatCount).toBe(3);
+      expect(component.speed).toBe(0.4);
+      expect(component.pauseSeconds).toBe(8);
+
+      component.setRepeat(1);
+      component.playbackSource = { autoPlayNext: true, repeatCount: 3, speakRate: 0.4, pauseSeconds: 8 };
+      expect(component.repeatCount).toBe(1);
+    });
   });
 });

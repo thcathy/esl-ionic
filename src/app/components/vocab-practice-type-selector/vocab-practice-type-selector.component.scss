@@ -88,6 +88,10 @@
   border-top: 1px solid rgba(var(--ion-color-medium-rgb), 0.18);
 }
 
+:host(.practice-playback) {
+  font-size: var(--ion-font-size, 16px);
+}
+
 .paper-option-row {
   display: flex;
   align-items: center;
@@ -139,6 +143,7 @@
 .stepper-value {
   width: 100%;
   text-align: center;
+  font-size: var(--ion-font-size, 16px);
   font-variant-numeric: tabular-nums;
   color: var(--ion-color-primary);
   font-weight: 600;

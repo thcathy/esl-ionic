@@ -125,7 +125,7 @@ export class TtsCloudService {
     return slug.length > 0 ? slug : TtsCloudService.FALLBACK_SEGMENT;
   }
 
-  async playAudioUrl(url: string, rate?: number, untilEnd = false): Promise<boolean> {
+  async playAudioUrl(url: string, rate?: number): Promise<boolean> {
     try {
       this.stopCloudAudio();
       // Always use a fresh player instance to avoid rapid-click replay issues.
@@ -135,7 +135,7 @@ export class TtsCloudService {
       }
       this.currentAudio = audio;
       await audio.play();
-      if (!untilEnd || this.currentAudio !== audio) {
+      if (this.currentAudio !== audio) {
         return true;
       }
       await new Promise<void>(resolve => {

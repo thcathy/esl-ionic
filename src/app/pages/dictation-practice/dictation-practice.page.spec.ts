@@ -3,6 +3,7 @@ import {ComponentFixture, fakeAsync, TestBed, tick, waitForAsync} from '@angular
 import {of} from 'rxjs';
 import {delay} from 'rxjs/operators';
 
+import {VocabPracticeTypeSelectorComponent} from '../../components/vocab-practice-type-selector/vocab-practice-type-selector.component';
 import {DictationPracticePage} from './dictation-practice.page';
 import {SharedTestModule} from '../../../testing/shared-test.module';
 import {NavigationServiceSpy, StorageSpy, VocabPracticeServiceSpy} from '../../../testing/mocks-ionic';
@@ -128,17 +129,24 @@ describe('DictationPracticePage', () => {
     });
 
     describe('listening', () => {
-      it('speaks each word the chosen number of times and stays put when auto play is off', fakeAsync(() => {
+      it('speaks each word the chosen number of times, with the pause between plays', fakeAsync(() => {
         component.dictation.options.repeatCount = 3;
         component.dictation.options.speakRate = 0.4;
+        component.dictation.options.pauseSeconds = 5;
 
         component.onNextQuestion();
         tick();
+        expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledTimes(1);
 
+        tick(5000);
+        tick();
+        expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledTimes(2);
+
+        tick(5000);
+        tick();
         expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledTimes(3);
         expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledWith('apple', jasmine.objectContaining({
           rate: 0.4,
-          untilEnd: true,
         }));
         tick(10000);
         expect(component.questionIndex).toBe(0);
@@ -171,20 +179,63 @@ describe('DictationPracticePage', () => {
         expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
       }));
 
-      it('Listen replays the current word once and does not advance', fakeAsync(() => {
+      it('stores a playback change for the next word', () => {
+        const selector = new VocabPracticeTypeSelectorComponent();
+        selector.playbackSource = component.dictation.options;
+        selector.setRepeat(3);
+        selector.setAutoPlay(true);
+        component.paperPlayback = selector;
+
+        component.onPracticePlaybackChange();
+
+        expect(component.dictation.options.repeatCount).toBe(3);
+        expect(component.dictation.options.autoPlayNext).toBeTrue();
+      });
+
+      it('stops a pending auto advance when auto play is turned off', fakeAsync(() => {
         component.dictation.options.autoPlayNext = true;
-        component.dictation.options.repeatCount = 3;
         component.dictation.options.pauseSeconds = 5;
+        component.dictation.options.repeatCount = 1;
         component.onNextQuestion();
         tick();
-        speechServiceSpy.speakByVoiceMode.calls.reset();
+
+        component.dictation.options.autoPlayNext = false;
+        tick(5000);
+        tick();
+
+        expect(component.questionIndex).toBe(0);
+        expect(component.paperMarking).toBeFalse();
+      }));
+
+      it('Listen repeats the current word with the pause and does not advance', fakeAsync(() => {
+        component.dictation.options.autoPlayNext = true;
+        component.dictation.options.repeatCount = 2;
+        component.dictation.options.pauseSeconds = 5;
 
         component.speak();
         tick();
-
         expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledTimes(1);
+
+        tick(5000);
+        tick();
+        expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledTimes(2);
         tick(5000);
         expect(component.questionIndex).toBe(0);
+        expect(component.paperMarking).toBeFalse();
+      }));
+
+      it('keeps Listen in the playing state during the pause before it speaks again', fakeAsync(() => {
+        component.dictation.options.repeatCount = 2;
+        component.dictation.options.pauseSeconds = 5;
+
+        component.speak();
+        tick();
+        expect(component.paperSpeaking).toBeTrue();
+
+        tick(5000);
+        tick();
+        expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledTimes(2);
+        expect(component.paperSpeaking).toBeFalse();
       }));
 
       it('manual Next cancels a pending auto advance', fakeAsync(() => {
@@ -221,7 +272,7 @@ describe('DictationPracticePage', () => {
         expect(component.paperMarking).toBeTrue();
         expect(component.paperMarks).toEqual([null, null, null]);
         expect(component.histories).toEqual([]);
-        expect(component.canFinishPaper).toBeFalse();
+        expect(component.allPaperMarked).toBeFalse();
         expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
       });
 
@@ -235,7 +286,7 @@ describe('DictationPracticePage', () => {
         component.markAllPaper(true);
 
         expect(component.paperMarks).toEqual([true, true, true]);
-        expect(component.canFinishPaper).toBeTrue();
+        expect(component.allPaperMarked).toBeTrue();
       });
 
       it('keeps Finish disabled until every item is ticked', () => {
@@ -246,11 +297,11 @@ describe('DictationPracticePage', () => {
         expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
 
         component.setPaperMark(0, true);
-        expect(component.canFinishPaper).toBeFalse();
+        expect(component.allPaperMarked).toBeFalse();
         component.setPaperMark(1, false);
-        expect(component.canFinishPaper).toBeFalse();
+        expect(component.allPaperMarked).toBeFalse();
         component.setPaperMark(2, true);
-        expect(component.canFinishPaper).toBeTrue();
+        expect(component.allPaperMarked).toBeTrue();
       });
 
       it('finishes with tick results and empty answers in list order', () => {

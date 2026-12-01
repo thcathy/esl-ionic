@@ -10,7 +10,9 @@ import {resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-prac
 })
 export class VocabPracticeTypeSelectorComponent implements OnChanges, AfterViewInit {
   @Input() selectedType: VocabPracticeType = VocabPracticeType.Spell;
+  @Input() playbackOnly = false;
   @Output() selectedTypeChange = new EventEmitter<VocabPracticeType>();
+  @Output() playbackChange = new EventEmitter<void>();
   @ViewChildren('typeRadio') radios: QueryList<ElementRef<HTMLInputElement>>;
 
   readonly radioName = `vocab-practice-type-${Math.random().toString(36).slice(2)}`;
@@ -18,8 +20,26 @@ export class VocabPracticeTypeSelectorComponent implements OnChanges, AfterViewI
   autoPlayNext = false;
   repeatCount = 1;
   speed = 0.7;
-  pauseSeconds = 5;
+  pauseSeconds = 3;
   private syncing = false;
+  private playbackReady = false;
+
+  @Input() set playbackSource(options: Dictations.Options | null | undefined) {
+    if (!options || this.playbackReady) {
+      return;
+    }
+    this.autoPlayNext = options.autoPlayNext === true;
+    this.repeatCount = options.repeatCount === 2 || options.repeatCount === 3 ? options.repeatCount : 1;
+    const rate = options.speakRate;
+    this.speed = typeof rate === 'number' && !Number.isNaN(rate)
+      ? Math.min(1, Math.max(0.1, Math.round(rate * 10) / 10))
+      : 0.7;
+    const pause = options.pauseSeconds;
+    this.pauseSeconds = typeof pause === 'number' && !Number.isNaN(pause)
+      ? Math.min(10, Math.max(1, pause))
+      : 3;
+    this.playbackReady = true;
+  }
 
   get speedLabel(): string {
     return this.speed.toFixed(1);
@@ -37,17 +57,27 @@ export class VocabPracticeTypeSelectorComponent implements OnChanges, AfterViewI
 
   slower() {
     this.speed = Math.max(0.1, Math.round((this.speed - 0.1) * 10) / 10);
+    this.playbackChange.emit();
   }
 
   faster() {
     this.speed = Math.min(1, Math.round((this.speed + 0.1) * 10) / 10);
+    this.playbackChange.emit();
+  }
+
+  setRepeat(count: number) {
+    this.repeatCount = count;
+    this.playbackChange.emit();
+  }
+
+  setAutoPlay(on: boolean) {
+    this.autoPlayNext = on;
+    this.playbackChange.emit();
   }
 
   changePause(delta: number) {
-    if (!this.autoPlayNext) {
-      return;
-    }
     this.pauseSeconds = Math.min(10, Math.max(1, this.pauseSeconds + delta));
+    this.playbackChange.emit();
   }
 
   applyPaperPlayback(options: Dictations.Options): void {
@@ -55,6 +85,10 @@ export class VocabPracticeTypeSelectorComponent implements OnChanges, AfterViewI
       options.autoPlayNext = false;
       return;
     }
+    this.applyPlaybackOptions(options);
+  }
+
+  applyPlaybackOptions(options: Dictations.Options): void {
     options.autoPlayNext = this.autoPlayNext;
     options.repeatCount = this.repeatCount;
     options.speakRate = this.speed;

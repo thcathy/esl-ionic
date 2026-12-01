@@ -55,10 +55,10 @@
               </button>
             </div>
             <div class="paper-finish">
-              <ion-button [disabled]="!canFinishPaper" (click)="finishPaper()">{{'Finish'|translate}}</ion-button>
-              @if (!canFinishPaper) {
-                <div class="paper-finish-hint">{{'Tick every item to finish.'|translate}}</div>
+              @if (!allPaperMarked) {
+                <span class="paper-finish-hint">{{'Tick every item to finish.'|translate}}</span>
               }
+              <ion-button [disabled]="!allPaperMarked" (click)="finishPaper()">{{'Finish'|translate}}</ion-button>
             </div>
           </div>
         </ion-card-content>
@@ -82,7 +82,7 @@
             <ion-col size="12" size-sm="12" size-md="6">
               <ion-row>
                 <ion-col class="ion-text-center">
-                  <ion-button shape="round" class="speakButton" (click)="speak()"><fa-icon [icon]="['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
+                  <ion-button shape="round" class="speakButton" [class.is-speaking]="paperSpeaking" (click)="speak()"><fa-icon [icon]="paperSpeaking ? ['fas', 'volume-high'] : ['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
                 </ion-col>
                 <ion-col class="ion-text-center">
                   <ion-button shape="round" class="phonicsButton" (click)="showPhonics()">{{phonics|translate}}</ion-button>
@@ -116,10 +116,7 @@
               }
               @if (practiceType === type.Paper) {
                 <div class="paper-listen-actions">
-                  <p class="paper-listen-hint">{{'Write the word on paper, then tap Next.'|translate}}</p>
-                  <ion-button class="submitBtn" (click)="onPaperNext()">
-                    <fa-icon icon="angle-right"></fa-icon>&nbsp;{{'Next'|translate}}
-                  </ion-button>
+                  <ion-button class="submitBtn ion-float-right" (click)="onPaperNext()">{{'Next'|translate}}</ion-button>
                 </div>
               }
               <div>
@@ -153,6 +150,15 @@
             </ion-col>
           </ion-row>
         </ion-grid>
+        @if (practiceType === type.Paper) {
+          <app-vocab-practice-type-selector
+            class="practice-playback"
+            [playbackOnly]="true"
+            [selectedType]="type.Paper"
+            [playbackSource]="dictation?.options"
+            (playbackChange)="onPracticePlaybackChange()">
+          </app-vocab-practice-type-selector>
+        }
       </ion-card-content>
     </ion-card>
   }
