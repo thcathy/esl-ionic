@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {SharedTestModule} from '../../../testing/shared-test.module';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {UIOptionsService} from '../../services/ui-options.service';
 import {VocabPracticeTypeSelectorComponent} from './vocab-practice-type-selector.component';
 
 describe('VocabPracticeTypeSelectorComponent', () => {
@@ -60,6 +61,30 @@ describe('VocabPracticeTypeSelectorComponent', () => {
       component.setRepeat(1);
       component.playbackSource = { autoPlayNext: true, repeatCount: 3, speakRate: 0.4, pauseSeconds: 8 };
       expect(component.repeatCount).toBe(1);
+    });
+
+    it('remembers a playback change and restores it next time', async () => {
+      const uiOptions = TestBed.inject(UIOptionsService);
+      spyOn(uiOptions, 'saveOption').and.resolveTo(null);
+      spyOn(uiOptions, 'loadOption').and.callFake((key: string) => Promise.resolve({
+        [UIOptionsService.keys.vocabPlaybackAutoPlayNext]: true,
+        [UIOptionsService.keys.vocabPlaybackRepeatCount]: 2,
+        [UIOptionsService.keys.vocabPlaybackSpeakRate]: 0.5,
+        [UIOptionsService.keys.vocabPlaybackPauseSeconds]: 6,
+      }[key] ?? null));
+
+      component.setRepeat(2);
+      component.changePause(1);
+
+      expect(uiOptions.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPlaybackRepeatCount, 2);
+      expect(uiOptions.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPlaybackPauseSeconds, 4);
+
+      const next = TestBed.createComponent(VocabPracticeTypeSelectorComponent).componentInstance;
+      await next.ngOnInit();
+      expect(next.autoPlayNext).toBeTrue();
+      expect(next.repeatCount).toBe(2);
+      expect(next.speed).toBe(0.5);
+      expect(next.pauseSeconds).toBe(6);
     });
   });
 });

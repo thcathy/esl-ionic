@@ -180,7 +180,10 @@ describe('DictationPracticePage', () => {
       }));
 
       it('stores a playback change for the next word', () => {
-        const selector = new VocabPracticeTypeSelectorComponent();
+        const selector = new VocabPracticeTypeSelectorComponent({
+          loadOption: () => Promise.resolve(null),
+          saveOption: () => Promise.resolve(null),
+        } as any);
         selector.playbackSource = component.dictation.options;
         selector.setRepeat(3);
         selector.setAutoPlay(true);
