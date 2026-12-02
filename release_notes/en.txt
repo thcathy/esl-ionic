@@ -1,1 +1,1 @@
-Word lists now have Write on paper: write each word as you listen, then mark your answers. You can change playback while listening, and you need to mark every item to finish.
+Single Word now has Write on paper: write each word as you listen, then mark your answers at the end. You can change playback while listening.
