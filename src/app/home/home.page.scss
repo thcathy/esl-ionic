@@ -5,7 +5,10 @@
   color: white;
   margin: 0px;
   width: 100%;
-  border: 2px solid rgba(var(--ion-color-tertiary-rgb), 0.95);
+  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.2);
+  border-radius: 10px;
+  --border-radius: 10px;
+  overflow: hidden;
 
   ion-card-header {
     padding: 8px;
