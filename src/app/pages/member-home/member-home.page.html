@@ -12,7 +12,7 @@
 </ion-header>
 
 <ion-content class="has-app-footer">
-  <ion-grid>
+  <div class="inner-content">
     <ion-row>
       <ion-col size="12" size-sm="12" size-md="12" size-lg="6">
         <member-score-list [allTimesScore]="allTimesScore" [scores]="latestScore" [loading]="loadingAllTimesAndLast6Score"></member-score-list>
@@ -49,7 +49,7 @@
         </ion-col>
       }
     </ion-row>
-  </ion-grid>
+  </div>
 
   <app-footer></app-footer>
 </ion-content>

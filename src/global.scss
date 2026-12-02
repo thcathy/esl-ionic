@@ -127,6 +127,19 @@ ion-content {
     background-color: transparent;
   }
 
+  &.record-card {
+    margin-top: 8px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(var(--ion-color-medium-rgb), 0.2);
+    border-radius: 10px;
+    --border-radius: 10px;
+    overflow: hidden;
+
+    ion-card-header {
+      padding: 10px 12px;
+    }
+  }
+
   ion-label {
     margin: 4px 8px 4px 8px;
   }
@@ -137,6 +150,21 @@ ion-content {
 
   td {
     word-break: break-all;
+  }
+}
+
+@media (max-width: 767px) {
+  .card.record-card {
+    margin-top: 4px;
+    margin-bottom: 8px;
+
+    ion-card-header {
+      padding: 6px 8px;
+    }
+
+    ion-card-title {
+      font-size: 0.88rem;
+    }
   }
 }
 
