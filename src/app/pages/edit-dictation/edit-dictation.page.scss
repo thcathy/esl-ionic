@@ -110,12 +110,6 @@ ion-radio span.deselected {
   margin: 16px;
 }
 
-@media (min-width: 768px) {
-  .action-button {
-    margin: 16px;
-  }
-}
-
 @include bp.phone {
   .action-button {
     margin: 8px;

@@ -49,12 +49,6 @@
   color: #64748b;
 }
 
-@media (min-width: 768px) {
-  .action-button {
-    margin: 10px;
-  }
-}
-
 @include bp.phone {
   .action-button {
     margin: 8px;
