@@ -252,8 +252,7 @@ ion-modal.share-dictation-modal .ion-page {
   }
 }
 
-// 8px gutter for My Records, Start/Edit, Vocabulary starter, Account, Search, and Contact Us.
-// The default .inner-content above stays 16px.
+// Shared 8px page padding for content pages. The default .inner-content above stays 16px.
 .inner-content.compact-gutter {
   padding: 8px;
 }

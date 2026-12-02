@@ -9,7 +9,7 @@
   <app-dictation-preload #preload [hidden]="!showPreload"
     (preloadCompleted)="onPreloadCompleted($event)">
   </app-dictation-preload>
-  <div class="inner-content" [hidden]="showPreload">
+  <div class="inner-content compact-gutter" [hidden]="showPreload">
     <ion-card class="card practice-card">
       <ion-card-header>
         <ion-card-title>{{'Sentence'|translate}} {{ currentIndex + 1 }}/{{sentences?.length}}</ion-card-title>
