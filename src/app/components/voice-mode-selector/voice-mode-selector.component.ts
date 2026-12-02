@@ -4,7 +4,6 @@ import {UIOptionsService} from '../../services/ui-options.service';
 @Component({
   selector: 'app-voice-mode-selector',
   templateUrl: './voice-mode-selector.component.html',
-  styleUrls: ['./voice-mode-selector.component.scss'],
   standalone: false
 })
 export class VoiceModeSelectorComponent {

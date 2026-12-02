@@ -4,29 +4,6 @@
   font-size: 1.1rem;
 }
 
-.inner-content {
-  padding: 8px;
-}
-
-ion-select {
-  color: var(--ion-color-primary);
-}
-
-ion-select [slot="label"] {
-  font-size: var(--ion-font-size, 16px);
-  font-weight: 400;
-  line-height: 1.25;
-  color: var(--ion-text-color, #1a1a1a);
-}
-
-.voice-mode-note {
-  display: block;
-  font-size: 0.82rem;
-  line-height: 1.25;
-  margin-top: 2px;
-  margin-bottom: 6px;
-}
-
 .action-row {
   padding: 4px;
 }
@@ -73,10 +50,6 @@ ion-select [slot="label"] {
 }
 
 @media (min-width: 768px) {
-  .inner-content {
-    padding: 8px;
-  }
-
   .action-button {
     margin: 10px;
   }

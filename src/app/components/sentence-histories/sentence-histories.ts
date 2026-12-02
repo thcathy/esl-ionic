@@ -11,6 +11,7 @@ import {SpeechService} from "../../services/speech.service";
 export class SentenceHistoriesComponent {
   @Input() histories: SentenceHistory[];
   @Input() speakPunctuation = false;
+  @Input() showCard = true;
 
   constructor(public speechService: SpeechService) {
   }
