@@ -3,7 +3,7 @@ import {Component, Input, OnInit, ViewChild} from '@angular/core';
 import {AlertController, ModalController, ToastController} from '@ionic/angular';
 import {TranslateService} from '@ngx-translate/core';
 import {Dictation, Dictations} from '../../entity/dictation';
-import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {DictationHelper} from '../../services/dictation/dictation-helper.service';
 import {MemberDictationService} from '../../services/dictation/member-dictation.service';
 import {ManageVocabHistoryService} from '../../services/member/manage-vocab-history.service';
@@ -14,6 +14,7 @@ import {FFSAuthService} from '../../services/auth.service';
 import {ShareService} from '../../services/share.service';
 import {ArticleDictationOptionsComponent} from "../article-dictation-options/article-dictation-options.component";
 import {ShareDictationModalComponent} from '../share-dictation-modal/share-dictation-modal.component';
+import {VocabPracticeTypeSelectorComponent} from '../vocab-practice-type-selector/vocab-practice-type-selector.component';
 
 @Component({
     selector: 'app-dictation-card',
@@ -43,9 +44,10 @@ export class DictationCardComponent implements OnInit {
   @Input() showCopyButton = false;
 
   @ViewChild('articleDictationOptions') articleDictationOptions: ArticleDictationOptionsComponent;
+  @ViewChild(VocabPracticeTypeSelectorComponent) practiceTypeSelector?: VocabPracticeTypeSelectorComponent;
 
   recommendState = 'normal';
-  selectedStartPracticeType: VocabPracticeType = VocabPracticeType.Spell;
+  practiceType: VocabPracticeType = VocabPracticeType.Spell;
   selectedVoiceMode = UIOptionsService.voiceMode.online;
   constructor(public navService: NavigationService,
               public dictationHelper: DictationHelper,
@@ -61,7 +63,6 @@ export class DictationCardComponent implements OnInit {
               private readonly shareService: ShareService) {}
 
   get sourceType() { return Dictations.Source; }
-  get practiceType() { return VocabPracticeType; }
   get memberVocabularies() { return (this.dictation?.vocabs ?? []).map(v => v.word).map(w => this.manageVocabHistoryService.findMemberVocabulary(w)); }
 
   async ngOnInit() {
@@ -70,7 +71,7 @@ export class DictationCardComponent implements OnInit {
       this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType),
     ]);
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
-    this.selectedStartPracticeType = this.resolvePracticeType(
+    this.practiceType = resolveVocabPracticeType(
       this.dictation?.options?.practiceType || savedPracticeType
     );
   }
@@ -172,7 +173,7 @@ export class DictationCardComponent implements OnInit {
 
   startArticleDictation(): void {
     void this.speechService.ensureVoiceLoaded();
-    const updated = this.prepareStartDictation(this.dictation, this.selectedStartPracticeType);
+    const updated = this.prepareStartDictation(this.dictation, this.practiceType);
     this.navService.startDictation(updated);
   }
 
@@ -190,12 +191,12 @@ export class DictationCardComponent implements OnInit {
   }
 
   getSelectedPracticeType(): VocabPracticeType {
-    return this.resolvePracticeType(this.selectedStartPracticeType);
+    return resolveVocabPracticeType(this.practiceType);
   }
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
-    const resolvedType = this.resolvePracticeType(practiceType ?? this.selectedStartPracticeType);
-    this.selectedStartPracticeType = resolvedType;
+    const resolvedType = resolveVocabPracticeType(practiceType ?? this.practiceType);
+    this.practiceType = resolvedType;
     this.persistStartOptions(resolvedType);
 
     dictation.options = {
@@ -208,6 +209,8 @@ export class DictationCardComponent implements OnInit {
       dictation.options.caseSensitiveSentence = this.articleDictationOptions.caseSensitive.checked;
       dictation.options.checkPunctuation = this.articleDictationOptions.checkPunctuation.checked;
       dictation.options.speakPunctuation = this.articleDictationOptions.speakPunctuation.checked;
+    } else if (!this.dictationHelper.isSentenceDictation(dictation)) {
+      this.practiceTypeSelector?.applyPaperPlayback(dictation.options);
     }
     return dictation;
   }
@@ -223,10 +226,6 @@ export class DictationCardComponent implements OnInit {
     return mode === UIOptionsService.voiceMode.local
       ? UIOptionsService.voiceMode.local
       : UIOptionsService.voiceMode.online;
-  }
-
-  private resolvePracticeType(type: VocabPracticeType): VocabPracticeType {
-    return type === VocabPracticeType.Puzzle ? VocabPracticeType.Puzzle : VocabPracticeType.Spell;
   }
 
 }

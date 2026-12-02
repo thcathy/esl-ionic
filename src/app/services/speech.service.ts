@@ -24,6 +24,7 @@ export class SpeechService {
   synth: SpeechSynthesis | null;
   private voiceCache: SpeechSynthesisVoice | null = null;
   private voiceModeCache: string | null = null;
+  private webSpeakDone: (() => void) | null = null;
 
   constructor(
     public appService: AppService,
@@ -38,7 +39,7 @@ export class SpeechService {
     if (this.appService.isApp()) {
       await this.speakNative(text, rate);
     } else {
-      this.speakWeb(text, rate);
+      await this.speakWeb(text, rate);
     }
   }
 
@@ -51,25 +52,36 @@ export class SpeechService {
       .catch((reason: unknown) => this.log.warn(JSON.stringify(reason)));
   }
 
-  private speakWeb(text: string, rate: number): void {
+  private speakWeb(text: string, rate: number): Promise<void> {
     this.synth = window.speechSynthesis;
     const voice = this.getWebVoiceSync();
     const lang = voice?.lang ?? 'en-US';
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = rate;
-    utterance.lang = lang;
-    if (voice) {
-      utterance.voice = voice;
-    }
-    utterance.onerror = (ev: SpeechSynthesisErrorEvent) => {
-      const msg = (ev as unknown as { message?: string }).message ?? String(ev.error);
-      this.log.warn(`TTS error: ${ev.error}`, msg);
-    };
+    return new Promise(resolve => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = rate;
+      utterance.lang = lang;
+      if (voice) {
+        utterance.voice = voice;
+      }
+      const finish = () => {
+        if (this.webSpeakDone === finish) {
+          this.webSpeakDone = null;
+        }
+        resolve();
+      };
+      utterance.onerror = (ev: SpeechSynthesisErrorEvent) => {
+        const msg = (ev as unknown as { message?: string }).message ?? String(ev.error);
+        this.log.warn(`TTS error: ${ev.error}`, msg);
+        finish();
+      };
+      this.webSpeakDone = finish;
+      utterance.onend = finish;
 
-    this.synth.cancel();
-    this.synth.speak(utterance);
-    this.synth.resume();
+      this.synth.cancel();
+      this.synth.speak(utterance);
+      this.synth.resume();
+    });
   }
 
   /** Preload voice and voice mode on an earlier user gesture (e.g. Start) so first speak() stays sync on iOS browser. */
@@ -96,7 +108,7 @@ export class SpeechService {
         return 'cloud';
       }
       if (options.pronounceUrl) {
-        const played = await this.ttsCloudService.playAudioUrl(options.pronounceUrl);
+        const played = await this.ttsCloudService.playAudioUrl(options.pronounceUrl, options.rate);
         if (played) {
           this.log.info(`Pronunciation audio played after cloud fallback: ${options.pronounceUrl}`);
           return 'cloud';
@@ -104,7 +116,7 @@ export class SpeechService {
       }
       this.log.warn(`Online voice unavailable, fallback to local TTS: ${cloud.audioKey}`);
     }
-    void this.speak(this.resolveLocalSpeakText(text, options), rate);
+    await this.speak(this.resolveLocalSpeakText(text, options), rate);
     return 'local';
   }
 
@@ -163,6 +175,9 @@ export class SpeechService {
 
   stop(): void {
     this.ttsCloudService.stopCloudAudio();
+    const finishWeb = this.webSpeakDone;
+    this.webSpeakDone = null;
+    finishWeb?.();
     if (this.appService.isApp()) {
       TextToSpeech.stop().then(() => this.log.info('Stopped TTS'));
     } else if (this.synth) {

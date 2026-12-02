@@ -10,7 +10,60 @@
     (preloadCompleted)="onPreloadCompleted($event)">
   </app-dictation-preload>
   <div class="inner-content" [hidden]="showPreload">
-    @if (currentQuestion()) {
+    @if (paperMarking) {
+      <ion-card class="card paper-mark-card">
+        <ion-card-header>
+          <ion-card-title>{{'Mark answers'|translate}}</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="paper-mark-list">
+            @for (question of vocabPractices; track $index; let i = $index) {
+              <div class="paper-mark-row">
+                <div class="paper-mark-word" [class.is-marked]="paperMarks[i] != null">{{ question.word }}</div>
+                <button type="button" class="paper-icon-btn"
+                  (click)="speakPractice(i)" [attr.aria-label]="'Listen'|translate">
+                  <fa-icon [icon]="['fas', 'headphones']"></fa-icon>
+                </button>
+                <button type="button" class="paper-icon-btn"
+                  [class.is-chosen]="paperMarks[i] === true"
+                  [class.is-open]="paperMarks[i] !== true"
+                  [attr.aria-pressed]="paperMarks[i] === true"
+                  [attr.aria-label]="'Mark correct'|translate"
+                  (click)="setPaperMark(i, true)">
+                  <fa-icon icon="check"></fa-icon>
+                </button>
+                <button type="button" class="paper-icon-btn"
+                  [class.is-wrong]="paperMarks[i] === false"
+                  [class.is-open]="paperMarks[i] !== false"
+                  [attr.aria-pressed]="paperMarks[i] === false"
+                  [attr.aria-label]="'Mark wrong'|translate"
+                  (click)="setPaperMark(i, false)">
+                  <fa-icon icon="times"></fa-icon>
+                </button>
+              </div>
+            }
+            <div class="paper-mark-row paper-mark-all">
+              <span></span>
+              <span></span>
+              <button type="button" class="paper-icon-btn"
+                (click)="markAllPaper(true)" [attr.aria-label]="'Mark all correct'|translate">
+                <fa-icon icon="list-check"></fa-icon>
+              </button>
+              <button type="button" class="paper-icon-btn"
+                (click)="markAllPaper(false)" [attr.aria-label]="'Mark all wrong'|translate">
+                <fa-icon icon="xmarks-lines"></fa-icon>
+              </button>
+            </div>
+            <div class="paper-finish">
+              @if (!allPaperMarked) {
+                <span class="paper-finish-hint">{{'Tick every item to finish.'|translate}}</span>
+              }
+              <ion-button [disabled]="!allPaperMarked" (click)="finishPaper()">{{'Finish'|translate}}</ion-button>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    } @else if (currentQuestion()) {
       <ion-card class="card">
         <ion-card-header>
           <ion-card-title>
@@ -18,7 +71,9 @@
             <span
             >({{'incorrect only'|translate}})</span>
           }
-          <score class="ion-float-right" [mark]="mark"></score>
+          @if (practiceType !== type.Paper) {
+            <score class="ion-float-right" [mark]="mark"></score>
+          }
         </ion-card-title>
       </ion-card-header>
       <ion-card-content class="question-content">
@@ -27,7 +82,7 @@
             <ion-col size="12" size-sm="12" size-md="6">
               <ion-row>
                 <ion-col class="ion-text-center">
-                  <ion-button shape="round" class="speakButton" (click)="speak()"><fa-icon [icon]="['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
+                  <ion-button shape="round" class="speakButton" [class.is-speaking]="paperSpeaking" (click)="speak()"><fa-icon [icon]="paperSpeaking ? ['fas', 'volume-high'] : ['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
                 </ion-col>
                 <ion-col class="ion-text-center">
                   <ion-button shape="round" class="phonicsButton" (click)="showPhonics()">{{phonics|translate}}</ion-button>
@@ -57,6 +112,11 @@
                       <fa-icon icon="check"></fa-icon>&nbsp;{{'Submit'|translate}}
                     </ion-button>
                   </div>
+                </div>
+              }
+              @if (practiceType === type.Paper) {
+                <div class="paper-listen-actions">
+                  <ion-button class="submitBtn ion-float-right" (click)="onPaperNext()">{{'Next'|translate}}</ion-button>
                 </div>
               }
               <div>
@@ -90,20 +150,33 @@
             </ion-col>
           </ion-row>
         </ion-grid>
+        @if (practiceType === type.Paper) {
+          <app-vocab-practice-type-selector
+            class="practice-playback"
+            [playbackOnly]="true"
+            [selectedType]="type.Paper"
+            [playbackSource]="dictation?.options"
+            (playbackChange)="onPracticePlaybackChange()">
+          </app-vocab-practice-type-selector>
+        }
       </ion-card-content>
     </ion-card>
   }
 
-  <practice-history-list [histories]="histories" [mark]="mark"></practice-history-list>
+  @if (!paperMarking && practiceType !== type.Paper) {
+    <practice-history-list [histories]="histories" [mark]="mark"></practice-history-list>
+  }
 </div>
 @if (!hideAppFooter) {
   <app-footer></app-footer>
 }
 </ion-content>
 
-<ion-footer>
-  <virtual-keyboard #virtualKeyboard
-    [disabled]="practiceType === type.Puzzle"
-    (keyPress)="onKeyPress($event)"
-  (keyboardEvent)="onKeyboardEvent($event)"></virtual-keyboard>
-</ion-footer>
+@if (showAnswerKeyboard) {
+  <ion-footer>
+    <virtual-keyboard #virtualKeyboard
+      [disabled]="practiceType === type.Puzzle"
+      (keyPress)="onKeyPress($event)"
+    (keyboardEvent)="onKeyboardEvent($event)"></virtual-keyboard>
+  </ion-footer>
+}

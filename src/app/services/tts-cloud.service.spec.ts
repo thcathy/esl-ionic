@@ -20,6 +20,9 @@ describe('TtsCloudService', () => {
       pause: jasmine.createSpy(),
       currentTime,
       playbackRate: 1,
+      addEventListener: (_name: string, cb: () => void) => {
+        queueMicrotask(cb);
+      },
     };
     const audioSpy = spyOn(window as any, 'Audio').and.returnValue(fakeAudio);
     return { fakeAudio, audioSpy };
@@ -97,9 +100,26 @@ describe('TtsCloudService', () => {
     });
 
     it('playAudioUrl creates fresh players for repeated clicks', async () => {
-      const prefetchAudio: any = { preload: '', load: jasmine.createSpy(), play: jasmine.createSpy(), pause: jasmine.createSpy(), currentTime: 0 };
-      const firstPlayAudio: any = { play: jasmine.createSpy().and.resolveTo(undefined), pause: jasmine.createSpy(), currentTime: 0 };
-      const secondPlayAudio: any = { play: jasmine.createSpy().and.resolveTo(undefined), pause: jasmine.createSpy(), currentTime: 0 };
+      const prefetchAudio: any = {
+        preload: '',
+        load: jasmine.createSpy(),
+        play: jasmine.createSpy(),
+        pause: jasmine.createSpy(),
+        currentTime: 0,
+        addEventListener: () => undefined,
+      };
+      const firstPlayAudio: any = {
+        play: jasmine.createSpy().and.resolveTo(undefined),
+        pause: jasmine.createSpy(),
+        currentTime: 0,
+        addEventListener: (_name: string, cb: () => void) => queueMicrotask(cb),
+      };
+      const secondPlayAudio: any = {
+        play: jasmine.createSpy().and.resolveTo(undefined),
+        pause: jasmine.createSpy(),
+        currentTime: 0,
+        addEventListener: (_name: string, cb: () => void) => queueMicrotask(cb),
+      };
       const audioSpy = spyOn(window as any, 'Audio').and.returnValues(prefetchAudio, firstPlayAudio, secondPlayAudio);
 
       service.prefetchAudioUrl(audioUrl);
@@ -111,6 +131,49 @@ describe('TtsCloudService', () => {
       expect(audioSpy.calls.count()).toBe(3);
       expect(firstPlayAudio.play).toHaveBeenCalled();
       expect(secondPlayAudio.play).toHaveBeenCalled();
+    });
+
+    describe('waiting until playback ends', () => {
+      it('playAudioUrl resolves when playback ends', async () => {
+        const listeners: Record<string, () => void> = {};
+        const fakeAudio: any = {
+          play: jasmine.createSpy().and.resolveTo(undefined),
+          pause: jasmine.createSpy(),
+          currentTime: 0,
+          addEventListener: (name: string, cb: () => void) => { listeners[name] = cb; },
+        };
+        spyOn(window as any, 'Audio').and.returnValue(fakeAudio);
+
+        let settled = false;
+        const pending = service.playAudioUrl(audioUrl, 0.7).then(result => {
+          settled = true;
+          return result;
+        });
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(settled).toBeFalse();
+
+        listeners['ended']();
+        await expectAsync(pending).toBeResolvedTo(true);
+      });
+
+      it('stopCloudAudio releases a playback that is waiting to end', async () => {
+        const fakeAudio: any = {
+          play: jasmine.createSpy().and.resolveTo(undefined),
+          pause: jasmine.createSpy(),
+          currentTime: 0,
+          addEventListener: () => undefined,
+        };
+        spyOn(window as any, 'Audio').and.returnValue(fakeAudio);
+
+        const pending = service.playAudioUrl(audioUrl);
+        await Promise.resolve();
+        await Promise.resolve();
+        service.stopCloudAudio();
+
+        await expectAsync(pending).toBeResolvedTo(true);
+        expect(fakeAudio.pause).toHaveBeenCalled();
+      });
     });
   });
 });

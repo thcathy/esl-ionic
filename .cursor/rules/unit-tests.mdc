@@ -1,0 +1,14 @@
+---
+description: Unit tests assert business rules and are grouped by those rules
+alwaysApply: true
+---
+
+# Unit tests
+
+A unit test earns its place by locking a business rule: what the learner gets, what is saved, what is remembered, and what is refused.
+
+Do not add a test only to visit a branch, render a tag, or prove a method was called. A stub that writes the values the test then reads is that kind of test.
+
+One test per rule. Put another example of the same rule in that test.
+
+When you add or change tests, regroup that spec before you finish. Cases for one business rule share a `describe` named for the rule. Do not leave a new case under a method name, or at the bottom of an unrelated group.

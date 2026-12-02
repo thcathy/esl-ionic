@@ -30,3 +30,5 @@ Pages remain NgModule-based (`standalone: false`). Declare shared components in 
 ## Tests
 
 Use `npm run test-dev` (headless) in terminal/CI, not interactive `npm test`.
+
+Unit tests assert a business rule, and a change to a spec regroups that spec by rule. Do not add a test only to visit a branch, render a tag, or prove a method was called. See [unit-tests.mdc](./unit-tests.mdc).

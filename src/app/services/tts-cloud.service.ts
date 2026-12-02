@@ -17,6 +17,7 @@ export class TtsCloudService {
   private static readonly SLUG_REPLACEMENT = '-';
 
   private currentAudio: HTMLAudioElement | null = null;
+  private playbackDone: (() => void) | null = null;
   private prefetchedAudioUrls: Set<string> = new Set<string>();
 
   constructor(
@@ -67,12 +68,14 @@ export class TtsCloudService {
   }
 
   stopCloudAudio() {
-    if (!this.currentAudio) {
-      return;
+    const finish = this.playbackDone;
+    this.playbackDone = null;
+    if (this.currentAudio) {
+      this.currentAudio.pause();
+      this.currentAudio.currentTime = 0;
+      this.currentAudio = null;
     }
-    this.currentAudio.pause();
-    this.currentAudio.currentTime = 0;
-    this.currentAudio = null;
+    finish?.();
   }
 
   prefetchAudioUrl(url: string | null | undefined): Promise<boolean> {
@@ -132,6 +135,19 @@ export class TtsCloudService {
       }
       this.currentAudio = audio;
       await audio.play();
+      if (this.currentAudio !== audio) {
+        return true;
+      }
+      await new Promise<void>(resolve => {
+        const finish = () => {
+          if (this.playbackDone === finish) {
+            this.playbackDone = null;
+          }
+          resolve();
+        };
+        this.playbackDone = finish;
+        audio.addEventListener('ended', finish, { once: true });
+      });
       return true;
     } catch (err) {
       this.log.debug(`Audio play failed: ${url} - ${JSON.stringify(err)}`);

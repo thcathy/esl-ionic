@@ -96,7 +96,10 @@ describe('SpeechService', () => {
 
       expect(result).toBe('cloud');
       expect(ttsCloudService.playAudioUrl.calls.count()).toBe(2);
-      expect(ttsCloudService.playAudioUrl.calls.argsFor(1)).toEqual(['https://audio.funfunspell.com/pronounce/hello.mp3']);
+      expect(ttsCloudService.playAudioUrl.calls.argsFor(1)).toEqual([
+        'https://audio.funfunspell.com/pronounce/hello.mp3',
+        undefined,
+      ]);
       expect(speakSpy).not.toHaveBeenCalled();
     });
 

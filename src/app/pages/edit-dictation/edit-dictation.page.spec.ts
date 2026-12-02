@@ -324,61 +324,75 @@ describe('EditDictationPage', () => {
           expect(component.includeAIImage.enabled).toBeTrue();
         }));
 
-        it('defaults show image and include AI image to true when no saved options', fakeAsync(() => {
-          storageSpy.get.and.returnValue(Promise.resolve(null));
+        describe('saved options', () => {
+          it('defaults show image and include AI image to true when no saved options', fakeAsync(() => {
+            storageSpy.get.and.returnValue(Promise.resolve(null));
 
-          componentViewWillEnter();
+            componentViewWillEnter();
 
-          expect(component.showImage.value).toBeTrue();
-          expect(component.includeAIImage.value).toBeTrue();
-          expect(component.includeAIImage.enabled).toBeTrue();
-        }));
+            expect(component.showImage.value).toBeTrue();
+            expect(component.includeAIImage.value).toBeTrue();
+            expect(component.includeAIImage.enabled).toBeTrue();
+          }));
 
-        it('load saved options on view enter', fakeAsync(() => {
-          storageSpy.get.and.callFake((key: string) => Promise.resolve({
-            'UIOptionsService.keys.ttsVoiceMode': 'local',
-            'UIOptionsService.keys.editDictationType': 'sentence',
-            'UIOptionsService.keys.editDictationSentenceLength': 'Long',
-            'UIOptionsService.keys.editDictationShowImage': false,
-            'UIOptionsService.keys.editDictationIncludeAIImage': true,
-            'UIOptionsService.keys.editDictationWordContainSpace': true,
-            'UIOptionsService.keys.editDictationWordPracticeType': 'Puzzle',
-          }[key]));
+          it('restores the saved options on enter', fakeAsync(() => {
+            storageSpy.get.and.callFake((key: string) => Promise.resolve({
+              'UIOptionsService.keys.ttsVoiceMode': 'local',
+              'UIOptionsService.keys.editDictationType': 'sentence',
+              'UIOptionsService.keys.editDictationSentenceLength': 'Long',
+              'UIOptionsService.keys.editDictationShowImage': false,
+              'UIOptionsService.keys.editDictationIncludeAIImage': true,
+              'UIOptionsService.keys.editDictationWordContainSpace': true,
+              'UIOptionsService.keys.editDictationWordPracticeType': 'Puzzle',
+            }[key]));
 
-          componentViewWillEnter();
+            componentViewWillEnter();
 
-          expect(component.voiceMode.value).toEqual('local');
-          expect(component.type.value).toEqual(DictationType.Sentence);
-          expect(component.sentenceLength.value).toEqual('Long');
-          expect(component.showImage.value).toBeFalse();
-          expect(component.includeAIImage.value).toBeFalse();
-          expect(component.includeAIImage.disabled).toBeTrue();
-          expect(component.wordContainSpace.value).toBeTrue();
-          expect(component.wordPracticeType.value).toEqual(VocabPracticeType.Puzzle);
-        }));
+            expect(component.voiceMode.value).toEqual('local');
+            expect(component.type.value).toEqual(DictationType.Sentence);
+            expect(component.sentenceLength.value).toEqual('Long');
+            expect(component.showImage.value).toBeFalse();
+            expect(component.includeAIImage.value).toBeFalse();
+            expect(component.includeAIImage.disabled).toBeTrue();
+            expect(component.wordContainSpace.value).toBeTrue();
+            expect(component.wordPracticeType.value).toEqual(VocabPracticeType.Puzzle);
+          }));
 
-        it('persist options when start dictation', fakeAsync(() => {
-          component.voiceMode.setValue('local');
-          component.type.setValue(DictationType.Word);
-          component.sentenceLength.setValue('Short');
-          component.showImage.setValue(true);
-          component.includeAIImage.setValue(true);
-          component.wordContainSpace.setValue(true);
-          component.wordPracticeType.setValue(VocabPracticeType.Puzzle);
-          component.question.setValue('apple');
+          it('uses the shared Write on paper type over the editor practice type', fakeAsync(() => {
+            storageSpy.get.and.callFake((key: string) => Promise.resolve({
+              'UIOptionsService.keys.vocabPracticeType': VocabPracticeType.Paper,
+              'UIOptionsService.keys.editDictationWordPracticeType': VocabPracticeType.Puzzle,
+            }[key]));
 
-          component.startDictationNow();
+            componentViewWillEnter();
 
-          const setCalls = storageSpy.set.calls.allArgs();
-          const saved = new Map<string, any>(setCalls.map((args: any[]) => [args[0], args[1]]));
-          expect(saved.get('UIOptionsService.keys.ttsVoiceMode')).toEqual('local');
-          expect(saved.get('UIOptionsService.keys.editDictationType')).toEqual('word');
-          expect(saved.get('UIOptionsService.keys.editDictationSentenceLength')).toEqual('Short');
-          expect(saved.get('UIOptionsService.keys.editDictationShowImage')).toBeTrue();
-          expect(saved.get('UIOptionsService.keys.editDictationIncludeAIImage')).toBeTrue();
-          expect(saved.get('UIOptionsService.keys.editDictationWordContainSpace')).toBeTrue();
-          expect(saved.get('UIOptionsService.keys.editDictationWordPracticeType')).toEqual(VocabPracticeType.Puzzle);
-        }));
+            expect(component.wordPracticeType.value).toEqual(VocabPracticeType.Paper);
+          }));
+
+          it('stores the options when the dictation starts', fakeAsync(() => {
+            component.voiceMode.setValue('local');
+            component.type.setValue(DictationType.Word);
+            component.sentenceLength.setValue('Short');
+            component.showImage.setValue(true);
+            component.includeAIImage.setValue(true);
+            component.wordContainSpace.setValue(true);
+            component.wordPracticeType.setValue(VocabPracticeType.Puzzle);
+            component.question.setValue('apple');
+
+            component.startDictationNow();
+
+            const setCalls = storageSpy.set.calls.allArgs();
+            const saved = new Map<string, any>(setCalls.map((args: any[]) => [args[0], args[1]]));
+            expect(saved.get('UIOptionsService.keys.ttsVoiceMode')).toEqual('local');
+            expect(saved.get('UIOptionsService.keys.editDictationType')).toEqual('word');
+            expect(saved.get('UIOptionsService.keys.editDictationSentenceLength')).toEqual('Short');
+            expect(saved.get('UIOptionsService.keys.editDictationShowImage')).toBeTrue();
+            expect(saved.get('UIOptionsService.keys.editDictationIncludeAIImage')).toBeTrue();
+            expect(saved.get('UIOptionsService.keys.editDictationWordContainSpace')).toBeTrue();
+            expect(saved.get('UIOptionsService.keys.editDictationWordPracticeType')).toEqual(VocabPracticeType.Puzzle);
+            expect(saved.get('UIOptionsService.keys.vocabPracticeType')).toEqual(VocabPracticeType.Puzzle);
+          }));
+        });
       });
 
       describe('form validation', () => {

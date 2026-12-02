@@ -32,6 +32,7 @@ Review unit/e2e tests related to **current changes** or a **user-specified path*
 3. **Score each `it` / e2e case** (needed? clean? duplicate?).
 4. **Act**
    - Delete or trim unneeded tests.
+   - Regroup what remains so one business rule is one `describe` (see `.cursor/rules/unit-tests.mdc`).
    - Rewrite brittle or unclear tests that are still valuable.
    - Update expectations when production APIs changed; remove dead expectations.
 5. **Run** relevant tests when feasible (`npm run test-dev` or targeted `--include=...`).
@@ -46,6 +47,8 @@ Review unit/e2e tests related to **current changes** or a **user-specified path*
 - E2E for critical flows only (start practice, login callback) — not every UI tweak
 
 **Delete or trim** when:
+- The test only visits a branch, renders a tag, or proves a method was called (see `.cursor/rules/unit-tests.mdc`)
+- A stub writes the values the test then reads
 - Duplicate coverage of the same behavior (same asserts, different wording)
 - Testing private implementation details (`private` methods, internal spy call order with no user impact)
 - Asserting framework/library behavior (`TestBed` creates the component, Angular binds `@Input`)

@@ -53,8 +53,31 @@ fa-icon {
   text-decoration: underline;
 }
 
+ion-select {
+  color: var(--ion-color-primary);
+}
+
+ion-select [slot="label"] {
+  font-size: var(--ion-font-size, 16px);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--ion-text-color, #1a1a1a);
+}
+
+ion-radio span:not(.deselected) {
+  color: var(--ion-color-primary);
+}
+
+ion-radio span.deselected {
+  color: #484848;
+}
+
 .deselected {
   color: #ccc;
+}
+
+.type-example.deselected {
+  color: #555555;
 }
 
 .voice-mode-note {
@@ -69,7 +92,7 @@ fa-icon {
   margin: 6px 10px 2px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  background: rgba(var(--ion-color-medium-rgb), 0.16);
 }
 
 .options-note-row {
@@ -85,7 +108,7 @@ fa-icon {
 // Icon height matches one note line so it aligns with the first text line.
 .options-note-row fa-icon {
   flex: 0 0 auto;
-  color: rgba(var(--ion-color-primary-rgb), 0.85);
+  color: var(--ion-color-medium-shade);
   // Override page-level `fa-icon { padding-right: 8px }` — gap handles spacing.
   padding: 0;
   font-size: 0.76rem;

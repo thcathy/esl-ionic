@@ -45,31 +45,15 @@ describe('DictationCardComponent', () => {
     uiOptionsService = TestBed.inject(UIOptionsService) as any;
   });
 
-  describe('dictation source is FillIn', () => {
-    it('html elements display correctly', fakeAsync(() => {
-      component.dictation = TestData.fillInDictation();
-      component.edit = true;
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.section-info ion-card-header ion-card-title')?.textContent).toContain('Dictation');
-      expect(fixture.nativeElement.querySelector('.section-info .descriptionTR')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.section-info .suitableTR')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.section-info .recommendTR')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.section-content .fillin-vocabs')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.section-info .share-button')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.section-info .edit-button')).toBeTruthy();
-    }));
-
-    it('hides share when the dictation has no public id', fakeAsync(() => {
-      component.dictation = TestData.instantDictation();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.section-info .share-button')).toBeNull();
-    }));
-
-    it('does not open the share modal without a public id', async () => {
+  describe('sharing', () => {
+    it('does not share a list that is not a public Fill-in dictation', async () => {
       const modalController = TestBed.inject(ModalController);
       spyOn(modalController, 'create');
-      component.dictation = TestData.instantDictation();
 
+      component.dictation = TestData.instantDictation();
+      await component.shareDictation();
+
+      component.dictation = TestData.selectDictation();
       await component.shareDictation();
 
       expect(modalController.create).not.toHaveBeenCalled();
@@ -90,33 +74,15 @@ describe('DictationCardComponent', () => {
       });
       expect(present).toHaveBeenCalled();
     });
-
-    it('show copy button when enabled for FillIn source', fakeAsync(() => {
-      component.dictation = TestData.fillInDictation();
-      component.showCopyButton = true;
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.section-info ion-button .fa-copy')).toBeTruthy();
-    }));
   });
 
-  describe('dictation source is Select', () => {
+  describe('learnt words', () => {
     beforeEach(() => {
       component.dictation = TestData.selectDictation();
     });
 
-    it('html elements display correctly', fakeAsync(() => {
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.section-info ion-card-header ion-card-title')?.textContent).toContain('Vocabulary Exercise');
-      expect(fixture.nativeElement.querySelector('.section-info .descriptionTR')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.section-info .suitableTR')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.section-info .recommendTR')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.section-content .select-vocab-list')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.section-info .share-button')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.section-info .edit-button')).toBeNull();
-    }));
-
-    it('if the vocab is learnt will show badge', fakeAsync(() => {
-      manageVocabHistoryServiceSpy.isLearnt.and.returnValue(true);
+    it('shows a Learnt badge only on learnt words', fakeAsync(() => {
+      manageVocabHistoryServiceSpy.isLearnt.and.callFake((vocab) => vocab?.id?.word === 'banana');
       const apple = memberVocabularyMember1Apple();
       const banana = memberVocabularyMember1Banana();
       const cat = memberVocabularyMember1Cat();
@@ -130,44 +96,14 @@ describe('DictationCardComponent', () => {
         return apple;
       });
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.select-vocab-list ion-badge')).toBeTruthy();
+      const badges = fixture.nativeElement.querySelectorAll('.select-vocab-list ion-badge');
+      expect(badges.length).toBe(1);
+      expect(badges[0].textContent).toContain('Learnt');
     }));
   });
 
-  describe('sentence dictation', () => {
-    beforeEach(() => {
-      component.dictation = new TestData.DefaultSentenceDictation();
-      component.showPracticeOptions = true;
-      fixture.detectChanges();
-    });
-
-    it('show inline article options when start enabled', fakeAsync(() => {
-      expect(fixture.nativeElement.querySelector('.section-options app-article-dictation-options')).toBeTruthy();
-    }));
-  });
-
-  describe('word dictation', () => {
-    beforeEach(() => {
-      component.dictation = TestData.fillInDictation();
-      component.showPracticeOptions = true;
-      fixture.detectChanges();
-    });
-
-    it('show inline start practice selector', fakeAsync(() => {
-      expect(fixture.nativeElement.querySelector('.section-options app-vocab-practice-type-selector')).toBeTruthy();
-    }));
-
-    it('start vocab dictation with selected type', fakeAsync(() => {
-      spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
-      component.startVocabDictation(VocabPracticeType.Puzzle);
-      expect(component.dictation.options.practiceType).toEqual(VocabPracticeType.Puzzle);
-      expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPracticeType, VocabPracticeType.Puzzle);
-      expect(navigationServiceSpy.startDictation).toHaveBeenCalledWith(component.dictation);
-    }));
-  });
-
-  describe('start option persistence', () => {
-    it('load saved voice mode and practice type on init', async () => {
+  describe('remembered practice', () => {
+    it('uses the dictation type over the remembered type, and loads the voice', async () => {
       component.dictation = TestData.fillInDictation();
       component.dictation.options = {practiceType: VocabPracticeType.Puzzle} as any;
       spyOn(uiOptionsService, 'loadOption').and.callFake((key: string) => {
@@ -183,19 +119,48 @@ describe('DictationCardComponent', () => {
       await component.ngOnInit();
 
       expect(component.selectedVoiceMode).toBe(UIOptionsService.voiceMode.local);
-      expect(component.selectedStartPracticeType).toBe(VocabPracticeType.Puzzle);
+      expect(component.practiceType).toBe(VocabPracticeType.Puzzle);
     });
 
-    it('save voice and practice type when starting vocab dictation', fakeAsync(() => {
+    it('uses a remembered Write on paper type when the dictation has none', async () => {
+      component.dictation = TestData.fillInDictation();
+      component.dictation.options = {} as any;
+      spyOn(uiOptionsService, 'loadOption').and.callFake((key: string) => {
+        if (key === UIOptionsService.keys.vocabPracticeType) {
+          return Promise.resolve(VocabPracticeType.Paper);
+        }
+        return Promise.resolve(null);
+      });
+
+      await component.ngOnInit();
+
+      expect(component.practiceType).toBe(VocabPracticeType.Paper);
+    });
+  });
+
+  describe('starting', () => {
+    it('starts with the chosen type and voice', fakeAsync(() => {
       spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
       component.selectedVoiceMode = UIOptionsService.voiceMode.local;
       component.dictation = TestData.fillInDictation();
 
       component.startVocabDictation(VocabPracticeType.Puzzle);
 
+      expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Puzzle);
+      expect(component.dictation.options.voiceMode).toBe(UIOptionsService.voiceMode.local);
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.ttsVoiceMode, UIOptionsService.voiceMode.local);
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPracticeType, VocabPracticeType.Puzzle);
-      expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Puzzle);
+      expect(navigationServiceSpy.startDictation).toHaveBeenCalledWith(component.dictation);
+    }));
+
+    it('keeps Write on paper instead of forcing Spell', fakeAsync(() => {
+      spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
+      component.dictation = TestData.fillInDictation();
+
+      component.startVocabDictation(VocabPracticeType.Paper);
+
+      expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Paper);
+      expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPracticeType, VocabPracticeType.Paper);
     }));
   });
 
