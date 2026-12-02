@@ -7,8 +7,7 @@
 
 <ion-content class="has-app-footer">
   <div class="inner-content">
-    <ion-card>
-      <ion-card-content>
+    <app-section-card [showHeader]="false">
         @if (inputForm) {
           <form class="input-form" [formGroup]="inputForm" (ngSubmit)="submit()" novalidate>
             <ion-item>
@@ -80,8 +79,7 @@
             </div>
           </form>
         }
-      </ion-card-content>
-    </ion-card>
+    </app-section-card>
   </div>
   <app-footer></app-footer>
 </ion-content>

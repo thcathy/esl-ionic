@@ -1,16 +1,3 @@
-@use '../../../theme/breakpoints' as bp;
-
-.compact-section-card {
-  margin: 8px 0 10px;
-  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.2);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.compact-section-card ion-card-header {
-  padding: 6px 8px;
-}
-
 .compact-section-card ion-card-content {
   padding-bottom: 4px;
 }
@@ -19,7 +6,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.88rem;
   line-height: 1.2;
 }
 
@@ -34,27 +20,9 @@
 }
 
 @media (min-width: 768px) {
-  .compact-section-card {
-    margin: 8px 0 10px;
-  }
-
-  .compact-section-card ion-card-header {
-    padding: 10px 12px;
-  }
-
-  .compact-section-card ion-card-title {
-    font-size: 1rem;
-  }
-
   :host ::ng-deep .compact-section-card ion-card-content ion-item {
     --min-height: 48px;
     --padding-start: 16px;
     --inner-padding-end: 16px;
-  }
-}
-
-@include bp.phone {
-  .compact-section-card {
-    margin: 4px 0 8px;
   }
 }

@@ -5,7 +5,10 @@
         @if (icon) {
           <fa-icon [icon]="['fas', icon]"></fa-icon>
         }
-        {{headerTitle}}
+        @if (headerTitle) {
+          {{headerTitle}}
+        }
+        <ng-content select="[sectionTitle]"></ng-content>
       </ion-card-title>
     </ion-card-header>
   }

@@ -14,10 +14,6 @@
   }
 }
 
-.inner-content {
-  padding: 8px;
-}
-
 .questionsInput {
   ion-textarea {
     font-size: 0.7rem;
@@ -53,17 +49,6 @@ fa-icon {
   text-decoration: underline;
 }
 
-ion-select {
-  color: var(--ion-color-primary);
-}
-
-ion-select [slot="label"] {
-  font-size: var(--ion-font-size, 16px);
-  font-weight: 400;
-  line-height: 1.25;
-  color: var(--ion-text-color, #1a1a1a);
-}
-
 ion-radio span:not(.deselected) {
   color: var(--ion-color-primary);
 }
@@ -78,14 +63,6 @@ ion-radio span.deselected {
 
 .type-example.deselected {
   color: #555555;
-}
-
-.voice-mode-note {
-  display: block;
-  font-size: 0.82rem;
-  line-height: 1.25;
-  margin-top: 2px;
-  margin-bottom: 6px;
 }
 
 .options-notes {
@@ -131,16 +108,6 @@ ion-radio span.deselected {
 
 .action-button {
   margin: 16px;
-}
-
-@media (min-width: 768px) {
-  .inner-content {
-    padding: 8px;
-  }
-
-  .action-button {
-    margin: 16px;
-  }
 }
 
 @include bp.phone {

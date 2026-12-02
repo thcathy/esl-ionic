@@ -81,9 +81,12 @@ ion-popover {
   justify-content: flex-end;
 }
 
-.no-results {
-  margin-top: 12px;
+// Keyword history is position:absolute and extends past the card.
+:host ::ng-deep app-section-card.search-form-card .compact-section-card {
+  overflow: visible;
+}
 
+.no-results {
   ion-card-content {
     padding: 8px 16px 12px;
     text-align: center;

@@ -5,7 +5,10 @@
   color: white;
   margin: 0px;
   width: 100%;
-  border: 2px solid rgba(var(--ion-color-tertiary-rgb), 0.95);
+  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.2);
+  border-radius: 10px;
+  --border-radius: 10px;
+  overflow: hidden;
 
   ion-card-header {
     padding: 8px;
@@ -93,24 +96,6 @@
     padding: 8px;
     max-height: 200px;
   }
-}
-
-.card-button {
-  margin: 0px;
-  height: 100%;
-
-  ion-card-content {
-    background-color: var(--ion-color-primary-tint);
-    font-size: 1.4rem;
-    color: white;
-    height: 100%;
-  }
-
-}
-
-.ffsButton {
-  margin-top: 16px;
-  max-font-size: 0.8rem;
 }
 
 .ios ion-title{
