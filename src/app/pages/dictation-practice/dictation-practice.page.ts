@@ -3,7 +3,7 @@ import {IonInput} from '@ionic/angular';
 import {of, Subject} from 'rxjs';
 import {mergeMap, tap} from 'rxjs/operators';
 import {VocabPracticeTypeSelectorComponent} from '../../components/vocab-practice-type-selector/vocab-practice-type-selector.component';
-import {VirtualKeyboardEvent} from '../../components/virtual-keyboard/virtual-keyboard';
+import {VirtualKeyboardComponent, VirtualKeyboardEvent} from '../../components/virtual-keyboard/virtual-keyboard';
 import {DictationPreloadComponent, PreloadResult} from '../../components/dictation-preload/dictation-preload.component';
 import {Dictation, PuzzleControls} from '../../entity/dictation';
 import {VocabPractice} from '../../entity/voacb-practice';
@@ -27,6 +27,7 @@ import {AnalyticsService} from '../../services/analytics.service';
 export class DictationPracticePage {
   @ViewChild('answerInput') answerInput: IonInput;
   @ViewChild('preload', { static: true }) preload: DictationPreloadComponent;
+  @ViewChild('virtualKeyboard') virtualKeyboard: VirtualKeyboardComponent;
   @ViewChild(VocabPracticeTypeSelectorComponent) paperPlayback?: VocabPracticeTypeSelectorComponent;
 
   dictation: Dictation;
