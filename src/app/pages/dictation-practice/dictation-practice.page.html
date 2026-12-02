@@ -9,7 +9,7 @@
   <app-dictation-preload #preload [hidden]="!showPreload"
     (preloadCompleted)="onPreloadCompleted($event)">
   </app-dictation-preload>
-  <div class="inner-content compact-gutter" [hidden]="showPreload">
+  <div class="inner-content" [hidden]="showPreload">
     @if (paperMarking) {
       <ion-card class="card practice-card paper-mark-card">
         <ion-card-header>
