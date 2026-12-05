@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, Input, ViewChild} from '@angular/core';
+import {AfterViewChecked, AfterViewInit, Component, Input, OnChanges, SimpleChanges, ViewChild} from '@angular/core';
 import {IonToggle} from '@ionic/angular';
 import {UIOptionsService} from '../../services/ui-options.service';
 
@@ -8,7 +8,7 @@ import {UIOptionsService} from '../../services/ui-options.service';
     styleUrls: ['./article-dictation-options.component.scss'],
     standalone: false
 })
-export class ArticleDictationOptionsComponent implements AfterViewInit {
+export class ArticleDictationOptionsComponent implements AfterViewInit, AfterViewChecked, OnChanges {
   @Input() hideAnswerChecks = false;
   @ViewChild('caseSensitive') caseSensitive: IonToggle;
   @ViewChild('checkPunctuation') checkPunctuation: IonToggle;
@@ -17,8 +17,18 @@ export class ArticleDictationOptionsComponent implements AfterViewInit {
   caseSensitiveKey = 'ArticleDictationOptionsComponent.caseSensitive';
   checkPunctuationKey = 'ArticleDictationOptionsComponent.checkPunctuationKey';
   speakPunctuationKey = 'ArticleDictationOptionsComponent.speakPunctuationKey';
+  private answerChecksLoaded = false;
+  private answerChecksApplied = false;
+  private caseSensitiveChecked = false;
+  private checkPunctuationChecked = false;
 
   constructor(public uiOptionsService: UIOptionsService) {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['hideAnswerChecks']?.currentValue === true) {
+      this.answerChecksApplied = false;
+    }
+  }
 
   async ngAfterViewInit(): Promise<void> {
     const [caseSensitive, checkPunctuation, speakPunctuation] = await Promise.all([
@@ -26,15 +36,29 @@ export class ArticleDictationOptionsComponent implements AfterViewInit {
       this.uiOptionsService.loadOption(this.checkPunctuationKey),
       this.uiOptionsService.loadOption(this.speakPunctuationKey),
     ]);
-    if (this.caseSensitive) {
-      this.caseSensitive.checked = this.toBoolean(caseSensitive);
-    }
-    if (this.checkPunctuation) {
-      this.checkPunctuation.checked = this.toBoolean(checkPunctuation);
-    }
+    this.caseSensitiveChecked = this.toBoolean(caseSensitive);
+    this.checkPunctuationChecked = this.toBoolean(checkPunctuation);
+    this.answerChecksLoaded = true;
     if (this.speakPunctuation) {
       this.speakPunctuation.checked = this.toBoolean(speakPunctuation);
     }
+    this.applyAnswerChecks();
+  }
+
+  ngAfterViewChecked(): void {
+    this.applyAnswerChecks();
+  }
+
+  private applyAnswerChecks(): void {
+    if (!this.answerChecksLoaded || this.hideAnswerChecks || this.answerChecksApplied) {
+      return;
+    }
+    if (!this.caseSensitive || !this.checkPunctuation) {
+      return;
+    }
+    this.caseSensitive.checked = this.caseSensitiveChecked;
+    this.checkPunctuation.checked = this.checkPunctuationChecked;
+    this.answerChecksApplied = true;
   }
 
   optionChanged(event: { detail?: { checked?: boolean } }, key: string): void {

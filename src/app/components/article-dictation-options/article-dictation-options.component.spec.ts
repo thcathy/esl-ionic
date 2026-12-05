@@ -40,11 +40,11 @@ describe('ArticleDictationOptionsComponent', () => {
     paperFixture.componentInstance.hideAnswerChecks = true;
     paperFixture.detectChanges();
 
-    const items = paperFixture.nativeElement.querySelectorAll('ion-item');
-    expect(items[0].hasAttribute('hidden')).toBeTrue();
-    expect(items[1].hasAttribute('hidden')).toBeTrue();
-    expect(items[2].hasAttribute('hidden')).toBeFalse();
-    expect(items[2].textContent).toContain('Speak Punctuation');
+    const text = paperFixture.nativeElement.textContent;
+    expect(text).not.toContain('Case Sensitive');
+    expect(text).not.toContain('Check Punctuation');
+    expect(paperFixture.nativeElement.querySelectorAll('ion-item').length).toBe(1);
+    expect(text).toContain('Speak Punctuation');
   });
 
   it('option change will call storage.set', fakeAsync(() => {
