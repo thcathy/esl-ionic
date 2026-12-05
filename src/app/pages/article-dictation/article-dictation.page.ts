@@ -9,6 +9,14 @@ import {SentenceHistory} from '../../entity/sentence-history';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {ArticleDictationService} from '../../services/dictation/article-dictation.service';
 import {DictationHelper} from '../../services/dictation/dictation-helper.service';
+import {
+  everyPaperItemMarked,
+  paperAutoPlayEnabled,
+  paperPauseMilliseconds,
+  paperRepeatCount,
+  paperSpeakRate,
+  PaperPlayback,
+} from '../../services/practice/paper-playback';
 import {InterpretationService} from '../../services/practice/interpretation.service';
 import {NavigationService} from '../../services/navigation.service';
 import {SpeechService} from '../../services/speech.service';
@@ -42,10 +50,7 @@ export class ArticleDictationPage {
   showPreload = true;
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
-  paperSpeaking = false;
-  private paperPlaybackId = 0;
-  private paperPauseTimer: ReturnType<typeof setTimeout> | null = null;
-  private paperPauseResolve: ((continued: boolean) => void) | null = null;
+  private readonly paperRun = new PaperPlayback();
 
   get caseSensitiveText() {
     return this?.dictation?.options?.caseSensitiveSentence ? 'Case Sensitive' : 'Case Insensitive';
@@ -59,6 +64,10 @@ export class ArticleDictationPage {
     return this.sentences?.length > this.currentIndex ? this.sentences[this.currentIndex] : '';
   }
 
+  get paperSpeaking(): boolean {
+    return this.paperRun.speaking;
+  }
+
   get isPaper(): boolean {
     return this.dictation?.options?.practiceType === VocabPracticeType.Paper;
   }
@@ -66,31 +75,23 @@ export class ArticleDictationPage {
   get vocabPracticeType() { return VocabPracticeType; }
 
   get allPaperMarked(): boolean {
-    return this.paperMarks.length > 0
-      && this.paperMarks.length === (this.sentences?.length ?? 0)
-      && this.paperMarks.every(mark => mark !== null);
+    return everyPaperItemMarked(this.paperMarks, this.sentences?.length ?? 0);
   }
 
   private get paperRepeat(): number {
-    const count = this.dictation?.options?.repeatCount;
-    return count === 2 || count === 3 ? count : 1;
+    return paperRepeatCount(this.dictation?.options);
   }
 
   private get paperRate(): number {
-    const rate = this.dictation?.options?.speakRate;
-    if (typeof rate !== 'number' || Number.isNaN(rate)) {
-      return 0.7;
-    }
-    return Math.min(1, Math.max(0.1, Math.round(rate * 10) / 10));
+    return paperSpeakRate(this.dictation?.options);
   }
 
   private get paperPauseMs(): number {
-    const seconds = this.dictation?.options?.pauseSeconds ?? 3;
-    return Math.min(10, Math.max(1, seconds)) * 1000;
+    return paperPauseMilliseconds(this.dictation?.options);
   }
 
   private get paperAutoPlay(): boolean {
-    return this.isPaper && this.dictation?.options?.autoPlayNext === true;
+    return paperAutoPlayEnabled(this.isPaper, this.dictation?.options);
   }
 
   constructor(
@@ -116,7 +117,6 @@ export class ArticleDictationPage {
     this.showPreload = true;
     this.paperMarking = false;
     this.paperMarks = [];
-    this.paperSpeaking = false;
   }
 
   ionViewDidEnter() {
@@ -334,51 +334,21 @@ export class ArticleDictationPage {
     };
   }
 
-  private async speakPaperQuestion(fromQuestion: boolean): Promise<void> {
-    const run = ++this.paperPlaybackId;
-    this.paperSpeaking = true;
-    const spoken = await this.speakPaperRepeats(this.paperRepeat, run);
-    if (!spoken || !this.paperRunActive(run) || !fromQuestion || !this.paperAutoPlay) {
-      if (this.paperPlaybackId === run) {
-        this.paperSpeaking = false;
-      }
-      return;
-    }
-    const continued = await this.waitForPaperPause(run);
-    if (!(continued && this.paperRunActive(run) && this.paperAutoPlay)) {
-      if (this.paperPlaybackId === run) {
-        this.paperSpeaking = false;
-      }
-      return;
-    }
-    this.onPaperNext();
+  private speakPaperQuestion(fromQuestion: boolean): Promise<void> {
+    return this.paperRun.play({
+      fromQuestion,
+      repeat: this.paperRepeat,
+      pauseMs: () => this.paperPauseMs,
+      autoPlay: () => this.paperAutoPlay,
+      stillRunning: () => !this.paperMarking,
+      speak: () => this.speakPaperSentence(),
+      onAutoNext: () => this.onPaperNext(),
+    });
   }
 
-  private paperRunActive(run: number): boolean {
-    return run === this.paperPlaybackId && !this.paperMarking;
-  }
-
-  private async speakPaperRepeats(remaining: number, run: number): Promise<boolean> {
-    if (!this.paperRunActive(run)) {
-      return false;
-    }
-    if (remaining <= 0) {
-      return true;
-    }
-    await this.speakPaperAndWait(run);
-    if (remaining === 1 || !this.paperRunActive(run)) {
-      return this.paperRunActive(run);
-    }
-    const continued = await this.waitForPaperPause(run);
-    if (!continued || !this.paperRunActive(run)) {
-      return false;
-    }
-    return this.speakPaperRepeats(remaining - 1, run);
-  }
-
-  private speakPaperAndWait(run: number): Promise<unknown> {
+  private speakPaperSentence(): Promise<unknown> {
     const sentence = this.sentences?.[this.currentIndex];
-    if (!sentence || !this.paperRunActive(run)) {
+    if (!sentence) {
       return Promise.resolve();
     }
     return this.speechService.speakByVoiceMode(sentence, {
@@ -388,28 +358,8 @@ export class ArticleDictationPage {
     });
   }
 
-  private waitForPaperPause(run: number): Promise<boolean> {
-    return new Promise(resolve => {
-      this.paperPauseResolve = resolve;
-      this.paperPauseTimer = setTimeout(() => {
-        this.paperPauseTimer = null;
-        this.paperPauseResolve = null;
-        resolve(this.paperPlaybackId === run);
-      }, this.paperPauseMs);
-    });
-  }
-
   private stopPaperPlayback() {
-    this.paperPlaybackId++;
-    this.paperSpeaking = false;
-    if (this.paperPauseTimer != null) {
-      clearTimeout(this.paperPauseTimer);
-      this.paperPauseTimer = null;
-    }
-    const resolve = this.paperPauseResolve;
-    this.paperPauseResolve = null;
-    resolve?.(false);
-    this.speechService.stop();
+    this.paperRun.stop(() => this.speechService.stop());
   }
 
   private focusAnswerInput() {
