@@ -93,7 +93,7 @@ export class ArticleDictationCompletePage implements OnInit {
       const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
       updated.sentenceLength = d.sentenceLength ?? this.dictation.sentenceLength;
       updated.options = {
-        ...(updated.options || {}),
+        ...updated.options,
         retryWrongWord: retryIncorrect,
         sentenceHistories: retryIncorrect ? (this.histories ?? []) : [],
       };

@@ -257,7 +257,7 @@ export class ArticleDictationPage {
     }
     const histories = this.sentences.map((sentence, index) => this.paperHistory(sentence, this.paperMarks[index] === true));
     this.analytics.dictationDidFinish(summarizeDictationAttempt(histories));
-    this.navigationService.articleDictationComplete(this.dictation, histories);
+    void this.navigationService.articleDictationComplete(this.dictation, histories);
   }
 
   submitAnswer() {
@@ -275,7 +275,7 @@ export class ArticleDictationPage {
 
     if (this.currentIndex >= this.sentences.length) {
       this.analytics.dictationDidFinish(summarizeDictationAttempt(this.histories));
-      this.navigationService.articleDictationComplete(this.dictation, this.histories.reverse());
+      void this.navigationService.articleDictationComplete(this.dictation, this.histories.reverse());
     } else {
       this.speak();
       this.focusAnswerInput();

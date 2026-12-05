@@ -1,0 +1,114 @@
+@mixin paper-practice {
+.paper-listen-actions {
+  margin-top: 12px;
+}
+
+.paper-listen-actions::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.practice-playback {
+  display: block;
+}
+
+.paper-mark-card {
+  width: 100%;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.paper-mark-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px 12px;
+}
+
+.paper-mark-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px 44px;
+  align-items: center;
+  justify-items: center;
+  column-gap: 8px;
+  min-height: 52px;
+  border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.28);
+}
+
+.paper-mark-row > .paper-mark-word {
+  justify-self: start;
+}
+
+.paper-mark-word {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+
+  &.is-marked {
+    color: #5c5c5c;
+  }
+}
+
+.paper-icon-btn {
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ion-color-primary);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ion-color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  appearance: none;
+
+  &.is-open {
+    border-color: var(--ion-color-dark);
+    color: var(--ion-color-dark);
+  }
+
+  &.is-chosen {
+    background: var(--ion-color-success);
+    border-color: var(--ion-color-success);
+    color: #fff;
+  }
+
+  &.is-wrong {
+    background: var(--ion-color-danger);
+    border-color: var(--ion-color-danger);
+    color: #fff;
+  }
+}
+
+.paper-finish {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+
+  ion-button.button-disabled {
+    opacity: 1;
+    --background: transparent;
+    --border-width: 1px;
+    --border-style: solid;
+    --border-color: var(--ion-color-medium);
+    --color: var(--ion-color-medium);
+    --ripple-color: transparent;
+    --background-hover: transparent;
+    --background-activated: transparent;
+    --background-focused: transparent;
+  }
+}
+
+.paper-finish-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #484848;
+}
+}
