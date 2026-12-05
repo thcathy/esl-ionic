@@ -30,13 +30,18 @@ describe('VocabPracticeTypeSelectorComponent', () => {
       expect(names).toContain('Write on paper');
     });
 
-    it('hides Puzzle on a sentence list', () => {
-      component.hidePuzzle = true;
+    it('hides Puzzle on a sentence list and keeps it on a single word list', () => {
       fixture.detectChanges();
-      const names = Array.from(fixture.nativeElement.querySelectorAll('.type-name'))
+      const wordNames = Array.from(fixture.nativeElement.querySelectorAll('.type-name'))
         .map((node: HTMLElement) => node.textContent.trim());
+      expect(wordNames).toContain('Puzzle');
 
-      expect(names).toEqual(['Type the answer', 'Write on paper']);
+      const sentenceFixture = TestBed.createComponent(VocabPracticeTypeSelectorComponent);
+      sentenceFixture.componentInstance.sentenceList = true;
+      sentenceFixture.detectChanges();
+      const sentenceNames = Array.from(sentenceFixture.nativeElement.querySelectorAll('.type-name'))
+        .map((node: HTMLElement) => node.textContent.trim());
+      expect(sentenceNames).toEqual(['Type the answer', 'Write on paper']);
     });
 
     it('keeps Write on paper when the selection changes', () => {

@@ -191,19 +191,11 @@ export class ArticleDictationPage {
   }
 
   slower() {
-    if (this.isPaper && this.paperPlayback) {
-      this.paperPlayback.slower();
-      return;
-    }
     this.speakingRate = this.speakingRate - 0.1;
     if (this.speakingRate < 0.01) { this.speakingRate = 0.1; }
   }
 
   faster() {
-    if (this.isPaper && this.paperPlayback) {
-      this.paperPlayback.faster();
-      return;
-    }
     this.speakingRate = this.speakingRate + 0.1;
     if (this.speakingRate > 0.99) { this.speakingRate = 1.0; }
   }
