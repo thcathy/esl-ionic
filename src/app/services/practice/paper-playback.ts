@@ -1,0 +1,110 @@
+import {Dictations} from '../../entity/dictation';
+
+export function paperRepeatCount(options?: Dictations.Options): number {
+  const count = options?.repeatCount;
+  return count === 2 || count === 3 ? count : 1;
+}
+
+export function paperSpeakRate(options?: Dictations.Options): number {
+  const rate = options?.speakRate;
+  if (typeof rate !== 'number' || Number.isNaN(rate)) {
+    return 0.7;
+  }
+  return Math.min(1, Math.max(0.1, Math.round(rate * 10) / 10));
+}
+
+export function paperPauseMilliseconds(options?: Dictations.Options): number {
+  const seconds = options?.pauseSeconds ?? 3;
+  return Math.min(10, Math.max(1, seconds)) * 1000;
+}
+
+export function everyPaperItemMarked(marks: Array<boolean | null>, itemCount: number): boolean {
+  return marks.length > 0 && marks.length === itemCount && marks.every(mark => mark !== null);
+}
+
+export function paperAutoPlayEnabled(isPaper: boolean, options?: Dictations.Options): boolean {
+  return isPaper && options?.autoPlayNext === true;
+}
+
+export interface PaperPlaybackRequest {
+  fromQuestion: boolean;
+  repeat: number;
+  pauseMs: () => number;
+  autoPlay: () => boolean;
+  stillRunning: () => boolean;
+  speak: () => Promise<unknown> | void;
+  onAutoNext: () => void;
+}
+
+export class PaperPlayback {
+  speaking = false;
+  private playbackId = 0;
+  private pauseTimer: ReturnType<typeof setTimeout> | null = null;
+  private pauseResolve: ((continued: boolean) => void) | null = null;
+
+  stop(stopSpeech: () => void): void {
+    this.playbackId++;
+    this.speaking = false;
+    if (this.pauseTimer != null) {
+      clearTimeout(this.pauseTimer);
+      this.pauseTimer = null;
+    }
+    const resolve = this.pauseResolve;
+    this.pauseResolve = null;
+    resolve?.(false);
+    stopSpeech();
+  }
+
+  async play(request: PaperPlaybackRequest): Promise<void> {
+    const run = ++this.playbackId;
+    this.speaking = true;
+    const spoken = await this.repeats(request.repeat, run, request);
+    if (!spoken || !this.active(run, request) || !request.fromQuestion || !request.autoPlay()) {
+      if (this.playbackId === run) {
+        this.speaking = false;
+      }
+      return;
+    }
+    const continued = await this.pause(run, request.pauseMs());
+    if (!(continued && this.active(run, request) && request.autoPlay())) {
+      if (this.playbackId === run) {
+        this.speaking = false;
+      }
+      return;
+    }
+    request.onAutoNext();
+  }
+
+  private active(run: number, request: PaperPlaybackRequest): boolean {
+    return run === this.playbackId && request.stillRunning();
+  }
+
+  private async repeats(remaining: number, run: number, request: PaperPlaybackRequest): Promise<boolean> {
+    if (!this.active(run, request)) {
+      return false;
+    }
+    if (remaining <= 0) {
+      return true;
+    }
+    await request.speak();
+    if (remaining === 1 || !this.active(run, request)) {
+      return this.active(run, request);
+    }
+    const continued = await this.pause(run, request.pauseMs());
+    if (!continued || !this.active(run, request)) {
+      return false;
+    }
+    return this.repeats(remaining - 1, run, request);
+  }
+
+  private pause(run: number, pauseMs: number): Promise<boolean> {
+    return new Promise(resolve => {
+      this.pauseResolve = resolve;
+      this.pauseTimer = setTimeout(() => {
+        this.pauseTimer = null;
+        this.pauseResolve = null;
+        resolve(this.playbackId === run);
+      }, pauseMs);
+    });
+  }
+}

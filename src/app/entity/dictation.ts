@@ -1,6 +1,7 @@
 import {Member} from './member';
 import {Vocab} from './vocab';
 import {VocabPracticeType} from '../enum/vocab-practice-type.enum';
+import {SentenceHistory} from './sentence-history';
 import { VocabPracticeHistory } from './vocab-practice-history';
 
 export class Dictation {
@@ -48,6 +49,7 @@ export namespace Dictations {
     pauseSeconds?: number;
     retryWrongWord?: boolean = false;
     vocabPracticeHistories?: VocabPracticeHistory[];
+    sentenceHistories?: SentenceHistory[];
     voiceMode?: string;
     caseSensitiveSentence?: boolean = false;
     checkPunctuation?: boolean = false;

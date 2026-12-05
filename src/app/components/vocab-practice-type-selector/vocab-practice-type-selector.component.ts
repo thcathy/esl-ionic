@@ -12,6 +12,7 @@ import {UIOptionsService} from '../../services/ui-options.service';
 export class VocabPracticeTypeSelectorComponent implements OnChanges, OnInit, AfterViewInit {
   @Input() selectedType: VocabPracticeType = VocabPracticeType.Spell;
   @Input() playbackOnly = false;
+  @Input() sentenceList = false;
   @Output() selectedTypeChange = new EventEmitter<VocabPracticeType>();
   @Output() playbackChange = new EventEmitter<void>();
   @ViewChildren('typeRadio') radios: QueryList<ElementRef<HTMLInputElement>>;
@@ -43,6 +44,10 @@ export class VocabPracticeTypeSelectorComponent implements OnChanges, OnInit, Af
 
   get speedLabel(): string {
     return this.speed.toFixed(1);
+  }
+
+  get hidePuzzle(): boolean {
+    return this.sentenceList;
   }
 
   get practiceType() { return VocabPracticeType; }

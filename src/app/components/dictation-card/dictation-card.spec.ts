@@ -13,6 +13,8 @@ import {ManageVocabHistoryServiceSpy} from '../../../testing/mocks-ionic';
 import {ManageVocabHistoryService} from '../../services/member/manage-vocab-history.service';
 import {NavigationService} from '../../services/navigation.service';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {VocabPracticeTypeSelectorComponent} from '../vocab-practice-type-selector/vocab-practice-type-selector.component';
+import {dictation1} from '../../../testing/test-data';
 import {UIOptionsService} from '../../services/ui-options.service';
 import {ModalController} from '@ionic/angular';
 import {ShareDictationModalComponent} from '../share-dictation-modal/share-dictation-modal.component';
@@ -122,6 +124,20 @@ describe('DictationCardComponent', () => {
       expect(component.practiceType).toBe(VocabPracticeType.Puzzle);
     });
 
+    it('opens a sentence list as Type the answer when Puzzle is remembered', async () => {
+      component.dictation = {...dictation1};
+      spyOn(uiOptionsService, 'loadOption').and.callFake((key: string) => {
+        if (key === UIOptionsService.keys.vocabPracticeType) {
+          return Promise.resolve(VocabPracticeType.Puzzle);
+        }
+        return Promise.resolve(null);
+      });
+
+      await component.ngOnInit();
+
+      expect(component.practiceType).toBe(VocabPracticeType.Spell);
+    });
+
     it('uses a remembered Write on paper type when the dictation has none', async () => {
       component.dictation = TestData.fillInDictation();
       component.dictation.options = {} as any;
@@ -151,6 +167,42 @@ describe('DictationCardComponent', () => {
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.ttsVoiceMode, UIOptionsService.voiceMode.local);
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPracticeType, VocabPracticeType.Puzzle);
       expect(navigationServiceSpy.startDictation).toHaveBeenCalledWith(component.dictation);
+    }));
+
+    it('opens a sentence list as Type the answer unless Write on paper is chosen, and copies paper playback', fakeAsync(() => {
+      spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
+      component.dictation = {...dictation1, options: {}};
+      component.practiceType = VocabPracticeType.Puzzle;
+
+      component.startArticleDictation();
+
+      expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Spell);
+      expect(uiOptionsService.saveOption).toHaveBeenCalledWith(
+        UIOptionsService.keys.vocabPracticeType,
+        VocabPracticeType.Spell
+      );
+
+      const selector = new VocabPracticeTypeSelectorComponent({
+        loadOption: () => Promise.resolve(null),
+        saveOption: () => Promise.resolve(null),
+      } as any);
+      selector.repeatCount = 2;
+      selector.autoPlayNext = true;
+      selector.speed = 0.4;
+      selector.pauseSeconds = 6;
+      component.practiceTypeSelector = selector;
+      component.practiceType = VocabPracticeType.Paper;
+      component.articleDictationOptions = { speakPunctuation: { checked: true } } as any;
+
+      component.startArticleDictation();
+
+      expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Paper);
+      expect(component.dictation.options.repeatCount).toBe(2);
+      expect(component.dictation.options.autoPlayNext).toBeTrue();
+      expect(component.dictation.options.speakRate).toBe(0.4);
+      expect(component.dictation.options.pauseSeconds).toBe(6);
+      expect(component.dictation.options.speakPunctuation).toBeTrue();
+      expect(component.dictation.options.caseSensitiveSentence).toBeUndefined();
     }));
 
     it('keeps Write on paper instead of forcing Spell', fakeAsync(() => {

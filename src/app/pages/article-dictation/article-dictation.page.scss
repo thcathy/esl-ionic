@@ -1,9 +1,21 @@
+@use '../../../theme/paper-practice' as paper;
+
 .speakButton {
   --margin-top: 0px;
   --margin-bottom: 0px;
   --background: var(--ion-color-primary);
   --color: #ffffff;
 }
+
+.speakButton.is-speaking {
+  --background: var(--ion-color-secondary);
+  --background-hover: var(--ion-color-secondary-shade);
+  --background-activated: var(--ion-color-secondary-shade);
+  --background-focused: var(--ion-color-secondary-shade);
+  --color: #ffffff;
+}
+
+@include paper.paper-practice;
 
 .answer-container {
   width: 100%;

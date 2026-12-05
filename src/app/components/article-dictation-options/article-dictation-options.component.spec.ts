@@ -5,6 +5,7 @@ import {ArticleDictationOptionsComponent} from './article-dictation-options.comp
 import {SharedTestModule} from "../../../testing/shared-test.module";
 import {StorageSpy} from "../../../testing/mocks-ionic";
 import {UIOptionsService} from "../../services/ui-options.service";
+import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {importProvidersFrom} from "@angular/core";
 
 describe('ArticleDictationOptionsComponent', () => {
@@ -34,6 +35,18 @@ describe('ArticleDictationOptionsComponent', () => {
   it('init will get options from storage', fakeAsync(() => {
     expect(storageSpy.get).toHaveBeenCalledTimes(3);
   }));
+
+  it('hides case and punctuation for Write on paper and keeps speak punctuation', () => {
+    const paperFixture = TestBed.createComponent(ArticleDictationOptionsComponent);
+    paperFixture.componentInstance.practiceType = VocabPracticeType.Paper;
+    paperFixture.detectChanges();
+
+    const text = paperFixture.nativeElement.textContent;
+    expect(text).not.toContain('Case Sensitive');
+    expect(text).not.toContain('Check Punctuation');
+    expect(paperFixture.nativeElement.querySelectorAll('ion-item').length).toBe(1);
+    expect(text).toContain('Speak Punctuation');
+  });
 
   it('option change will call storage.set', fakeAsync(() => {
     component.optionChanged({

@@ -13,7 +13,7 @@ import {TranslateService} from '@ngx-translate/core';
 import {Observable} from 'rxjs';
 import {Dictation, Dictations, SentenceLengthOptions, SuitableStudentOptions} from '../../entity/dictation';
 import {Vocab} from '../../entity/vocab';
-import {resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {practiceTypeForSentenceList, resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {CanComponentDeactivate} from '../../guards/can-deactivate.guard';
 import {FFSAuthService} from '../../services/auth.service';
 import {ArticleDictationService} from '../../services/dictation/article-dictation.service';
@@ -168,6 +168,10 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   get voiceMode() { return this.inputForm.get('voiceMode'); }
 
   get practiceType() { return VocabPracticeType; }
+
+  get sentenceListPracticeType(): VocabPracticeType {
+    return practiceTypeForSentenceList(this.wordPracticeType?.value);
+  }
   get pageMode() { return EditDictationPageMode; }
   get dictationType() { return DictationType; }
   get maxArticleLength() { return EditDictationPage.MAX_ARTICLE_LENGTH; }
@@ -249,8 +253,15 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
     this.navService.startDictation(d);
   }
 
+  private practiceTypeToStart(): VocabPracticeType {
+    const selected = resolveVocabPracticeType(this.wordPracticeType.value);
+    return this.type.value === DictationType.Sentence
+      ? practiceTypeForSentenceList(selected)
+      : selected;
+  }
+
   private persistOptions() {
-    const practiceType = resolveVocabPracticeType(this.wordPracticeType.value);
+    const practiceType = this.practiceTypeToStart();
     const options: Record<string, unknown> = {
       [UIOptionsService.keys.ttsVoiceMode]: this.voiceMode.value || UIOptionsService.voiceMode.online,
       [UIOptionsService.keys.editDictationType]: this.type.value || DictationType.Word,
@@ -359,11 +370,34 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
 
   private wordStartOptions(): Dictations.Options {
     const options: Dictations.Options = {
-      practiceType: this.wordPracticeType.value,
+      practiceType: this.practiceTypeToStart(),
       voiceMode: this.voiceMode.value || UIOptionsService.voiceMode.online,
     };
-    this.practiceTypeSelector?.applyPaperPlayback(options);
+    this.applySelectedPlayback(options);
     return options;
+  }
+
+  private sentenceStartOptions(): Dictations.Options {
+    const practiceType = this.practiceTypeToStart();
+    const options: Dictations.Options = {
+      practiceType,
+      voiceMode: this.voiceMode.value || UIOptionsService.voiceMode.online,
+      speakPunctuation: this.articleDictationOptions?.speakPunctuation?.checked,
+    };
+    if (practiceType !== VocabPracticeType.Paper) {
+      options.caseSensitiveSentence = this.articleDictationOptions?.caseSensitive?.checked;
+      options.checkPunctuation = this.articleDictationOptions?.checkPunctuation?.checked;
+    }
+    this.applySelectedPlayback(options);
+    return options;
+  }
+
+  private applySelectedPlayback(options: Dictations.Options) {
+    if (!this.practiceTypeSelector) {
+      return;
+    }
+    this.practiceTypeSelector.selectedType = options.practiceType;
+    this.practiceTypeSelector.applyPaperPlayback(options);
   }
 
   prepareDictation(): Dictation {
@@ -389,12 +423,7 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
         title: new Date().toDateString(),
         suitableStudent: 'Any',
         source: Dictations.Source.FillIn,
-        options: {
-          voiceMode: this.voiceMode.value || UIOptionsService.voiceMode.online,
-          caseSensitiveSentence : this.articleDictationOptions.caseSensitive.checked,
-          checkPunctuation: this.articleDictationOptions.checkPunctuation.checked,
-          speakPunctuation: this.articleDictationOptions.speakPunctuation.checked,
-        },
+        options: this.sentenceStartOptions(),
       };
     }
   }

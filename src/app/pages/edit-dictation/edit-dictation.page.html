@@ -147,7 +147,15 @@
                               </ion-select>
                             </ion-item>
                             @if (mode === pageMode.Start) {
-                              <app-article-dictation-options #articleDictationOptions></app-article-dictation-options>
+                              <app-vocab-practice-type-selector
+                                [sentenceList]="true"
+                                [selectedType]="sentenceListPracticeType"
+                                (selectedTypeChange)="wordPracticeType.setValue($event)">
+                              </app-vocab-practice-type-selector>
+                              <app-article-dictation-options
+                                #articleDictationOptions
+                                [practiceType]="sentenceListPracticeType">
+                              </app-article-dictation-options>
                             }
                           </div>
                         }

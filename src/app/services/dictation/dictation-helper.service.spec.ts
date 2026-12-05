@@ -33,6 +33,26 @@ describe('DictationHelper', () => {
     });
   });
 
+  describe('sentences to practice again', () => {
+    it('uses the exact wrong sentences from this run and does not include a correct one', () => {
+      const wrong = 'I walk to school every single morning now.';
+      const dictation = <Dictation>{
+        article: `${wrong} She runs.`,
+        sentenceLength: 'Short',
+        options: {
+          retryWrongWord: true,
+          sentenceHistories: [
+            { question: wrong, answer: '', questionSegments: ['I'], isCorrect: [false] },
+            { question: 'She runs.', answer: 'She runs.', questionSegments: ['She'], isCorrect: [true] },
+          ],
+        },
+      };
+
+      expect(service.sentencesToPractice(dictation)).toEqual([wrong]);
+      expect(service.sentencesToPractice(<Dictation>{ article: wrong })).toBeNull();
+    });
+  });
+
   describe('test wordsToPractice', () => {
     it('retry wrong word practice will return wrong words only', () => {
       let dictation = TestData.fillInDictation();
