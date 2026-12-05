@@ -81,20 +81,34 @@ export class ArticleDictationCompletePage implements OnInit {
     return this.translate.instant(this.recommended ? 'Recommended' : 'Recommend');
   }
 
-  async retryWithOptions() {
-    if (this.dictationService.isInstantDictation(this.dictation)) {
-      const updated = this.dictationCard?.prepareStartDictation(this.dictation) ?? this.dictation;
+  showRetryIncorrect(): boolean {
+    if (!this.dictation || this.dictationService.isInstantDictation(this.dictation)) {
+      return false;
+    }
+    return (this.histories ?? []).some(history => (history.isCorrect ?? []).some(part => !part));
+  }
+
+  async retryWithOptions(retryIncorrect = false) {
+    const start = (d: Dictation) => {
+      const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
+      updated.sentenceLength = d.sentenceLength ?? this.dictation.sentenceLength;
+      updated.options = {
+        ...(updated.options || {}),
+        retryWrongWord: retryIncorrect,
+        sentenceHistories: retryIncorrect ? (this.histories ?? []) : [],
+      };
       this.openDictation(updated);
+    };
+
+    if (this.dictationService.isInstantDictation(this.dictation)) {
+      start(this.dictation);
       return;
     }
 
     this.loader = await this.ionicComponentService.showLoading();
     this.dictationService.getById(this.dictation.id)
       .subscribe(
-        d => {
-          const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
-          this.openDictation(updated);
-        },
+        d => start(d),
         e => this.showCannotGetDictation(e)
       );
   }

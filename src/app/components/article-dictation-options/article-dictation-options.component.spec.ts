@@ -35,6 +35,18 @@ describe('ArticleDictationOptionsComponent', () => {
     expect(storageSpy.get).toHaveBeenCalledTimes(3);
   }));
 
+  it('hides case and punctuation for Write on paper and keeps speak punctuation', () => {
+    const paperFixture = TestBed.createComponent(ArticleDictationOptionsComponent);
+    paperFixture.componentInstance.hideAnswerChecks = true;
+    paperFixture.detectChanges();
+
+    const items = paperFixture.nativeElement.querySelectorAll('ion-item');
+    expect(items[0].hasAttribute('hidden')).toBeTrue();
+    expect(items[1].hasAttribute('hidden')).toBeTrue();
+    expect(items[2].hasAttribute('hidden')).toBeFalse();
+    expect(items[2].textContent).toContain('Speak Punctuation');
+  });
+
   it('option change will call storage.set', fakeAsync(() => {
     component.optionChanged({
       'detail': {'checked': true}

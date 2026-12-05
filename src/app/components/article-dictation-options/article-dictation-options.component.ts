@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, Input, ViewChild} from '@angular/core';
 import {IonToggle} from '@ionic/angular';
 import {UIOptionsService} from '../../services/ui-options.service';
 
@@ -9,6 +9,7 @@ import {UIOptionsService} from '../../services/ui-options.service';
     standalone: false
 })
 export class ArticleDictationOptionsComponent implements AfterViewInit {
+  @Input() hideAnswerChecks = false;
   @ViewChild('caseSensitive') caseSensitive: IonToggle;
   @ViewChild('checkPunctuation') checkPunctuation: IonToggle;
   @ViewChild('speakPunctuation') speakPunctuation: IonToggle;
@@ -25,9 +26,15 @@ export class ArticleDictationOptionsComponent implements AfterViewInit {
       this.uiOptionsService.loadOption(this.checkPunctuationKey),
       this.uiOptionsService.loadOption(this.speakPunctuationKey),
     ]);
-    this.caseSensitive.checked = this.toBoolean(caseSensitive);
-    this.checkPunctuation.checked = this.toBoolean(checkPunctuation);
-    this.speakPunctuation.checked = this.toBoolean(speakPunctuation);
+    if (this.caseSensitive) {
+      this.caseSensitive.checked = this.toBoolean(caseSensitive);
+    }
+    if (this.checkPunctuation) {
+      this.checkPunctuation.checked = this.toBoolean(checkPunctuation);
+    }
+    if (this.speakPunctuation) {
+      this.speakPunctuation.checked = this.toBoolean(speakPunctuation);
+    }
   }
 
   optionChanged(event: { detail?: { checked?: boolean } }, key: string): void {

@@ -1,5 +1,6 @@
 import {Injectable} from '@angular/core';
 import {Dictation, Dictations} from '../../entity/dictation';
+import {SentenceHistory} from '../../entity/sentence-history';
 import {Vocab} from '../../entity/vocab';
 import {ValidationUtils} from '../../utils/validation-utils';
 
@@ -83,6 +84,19 @@ export class DictationHelper {
         .filter(h => !h.correct)
         .map(h => h.question.word)
       : (dictation.vocabs ?? []).map(v => v.word);
+  }
+
+  /**
+   * Wrong sentences from this run, in list order.
+   * Null when this is not a retry, so the caller still divides the article.
+   */
+  sentencesToPractice(dictation: Dictation): string[] | null {
+    if (!dictation.options?.retryWrongWord) {
+      return null;
+    }
+    return (dictation.options.sentenceHistories ?? [])
+      .filter((history: SentenceHistory) => (history.isCorrect ?? []).some(part => !part))
+      .map(history => history.question);
   }
 
   private vocabPreview(vocabs: Vocab[] | undefined): string {

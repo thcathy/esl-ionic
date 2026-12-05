@@ -20,6 +20,25 @@ describe('VocabPracticeTypeSelectorComponent', () => {
   });
 
   describe('practice type', () => {
+    it('names the keyboard choice Type the answer on word and sentence lists', () => {
+      fixture.detectChanges();
+      const names = Array.from(fixture.nativeElement.querySelectorAll('.type-name'))
+        .map((node: HTMLElement) => node.textContent.trim());
+
+      expect(names).toContain('Type the answer');
+      expect(names).not.toContain('Spelling');
+      expect(names).toContain('Write on paper');
+    });
+
+    it('hides Puzzle on a sentence list', () => {
+      component.hidePuzzle = true;
+      fixture.detectChanges();
+      const names = Array.from(fixture.nativeElement.querySelectorAll('.type-name'))
+        .map((node: HTMLElement) => node.textContent.trim());
+
+      expect(names).toEqual(['Type the answer', 'Write on paper']);
+    });
+
     it('keeps Write on paper when the selection changes', () => {
       fixture.detectChanges();
       spyOn(component.selectedTypeChange, 'emit');

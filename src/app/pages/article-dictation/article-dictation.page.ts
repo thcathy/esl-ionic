@@ -1,11 +1,14 @@
 import {Component, ViewChild} from '@angular/core';
 import {NGXLogger} from 'ngx-logger';
 import {IonInput} from '@ionic/angular';
-import {VirtualKeyboardEvent} from '../../components/virtual-keyboard/virtual-keyboard';
+import {VocabPracticeTypeSelectorComponent} from '../../components/vocab-practice-type-selector/vocab-practice-type-selector.component';
+import {VirtualKeyboardComponent, VirtualKeyboardEvent} from '../../components/virtual-keyboard/virtual-keyboard';
 import {DictationPreloadComponent, PreloadCategoryName, PreloadResult} from '../../components/dictation-preload/dictation-preload.component';
 import {Dictation} from '../../entity/dictation';
 import {SentenceHistory} from '../../entity/sentence-history';
+import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {ArticleDictationService} from '../../services/dictation/article-dictation.service';
+import {DictationHelper} from '../../services/dictation/dictation-helper.service';
 import {InterpretationService} from '../../services/practice/interpretation.service';
 import {NavigationService} from '../../services/navigation.service';
 import {SpeechService} from '../../services/speech.service';
@@ -23,7 +26,9 @@ import {summarizeDictationAttempt} from '../../services/analytics-events';
 })
 export class ArticleDictationPage {
   @ViewChild('answerInput') answerInput: IonInput;
+  @ViewChild('virtualKeyboard') virtualKeyboard: VirtualKeyboardComponent;
   @ViewChild('preload', { static: true }) preload: DictationPreloadComponent;
+  @ViewChild(VocabPracticeTypeSelectorComponent) paperPlayback?: VocabPracticeTypeSelectorComponent;
 
   dictation: Dictation;
   sentences: string[];
@@ -35,6 +40,12 @@ export class ArticleDictationPage {
   isKeyboardActive: boolean;
   voiceMode: string;
   showPreload = true;
+  paperMarking = false;
+  paperMarks: Array<boolean | null> = [];
+  paperSpeaking = false;
+  private paperPlaybackId = 0;
+  private paperPauseTimer: ReturnType<typeof setTimeout> | null = null;
+  private paperPauseResolve: ((continued: boolean) => void) | null = null;
 
   get caseSensitiveText() {
     return this?.dictation?.options?.caseSensitiveSentence ? 'Case Sensitive' : 'Case Insensitive';
@@ -48,18 +59,54 @@ export class ArticleDictationPage {
     return this.sentences?.length > this.currentIndex ? this.sentences[this.currentIndex] : '';
   }
 
+  get isPaper(): boolean {
+    return this.dictation?.options?.practiceType === VocabPracticeType.Paper;
+  }
+
+  get vocabPracticeType() { return VocabPracticeType; }
+
+  get allPaperMarked(): boolean {
+    return this.paperMarks.length > 0
+      && this.paperMarks.length === (this.sentences?.length ?? 0)
+      && this.paperMarks.every(mark => mark !== null);
+  }
+
+  private get paperRepeat(): number {
+    const count = this.dictation?.options?.repeatCount;
+    return count === 2 || count === 3 ? count : 1;
+  }
+
+  private get paperRate(): number {
+    const rate = this.dictation?.options?.speakRate;
+    if (typeof rate !== 'number' || Number.isNaN(rate)) {
+      return 0.7;
+    }
+    return Math.min(1, Math.max(0.1, Math.round(rate * 10) / 10));
+  }
+
+  private get paperPauseMs(): number {
+    const seconds = this.dictation?.options?.pauseSeconds ?? 3;
+    return Math.min(10, Math.max(1, seconds)) * 1000;
+  }
+
+  private get paperAutoPlay(): boolean {
+    return this.isPaper && this.dictation?.options?.autoPlayNext === true;
+  }
+
   constructor(
     public articleDictationService: ArticleDictationService,
     public speechService: SpeechService,
     public storage: StorageService,
     public navigationService: NavigationService,
     protected translate: TranslateService,
+    private dictationHelper: DictationHelper,
     private interpretationService: InterpretationService,
     private log: NGXLogger,
     private analytics: AnalyticsService,
   ) {}
 
   clearVariables() {
+    this.stopPaperPlayback();
     this.currentIndex = 0;
     this.mark = 0;
     this.answer = '';
@@ -67,6 +114,9 @@ export class ArticleDictationPage {
     this.histories = [];
     this.dictation = null;
     this.showPreload = true;
+    this.paperMarking = false;
+    this.paperMarks = [];
+    this.paperSpeaking = false;
   }
 
   ionViewDidEnter() {
@@ -74,10 +124,15 @@ export class ArticleDictationPage {
     this.init();
   }
 
+  ionViewWillLeave() {
+    this.stopPaperPlayback();
+  }
+
   async init() {
     this.dictation = await this.storage.get(NavigationService.storageKeys.dictation);
     this.voiceMode = await this.speechService.getVoiceMode();
-    this.sentences = this.articleDictationService.divideToSentences(
+    const retrySentences = this.dictationHelper.sentencesToPractice(this.dictation);
+    this.sentences = retrySentences ?? this.articleDictationService.divideToSentences(
       this.dictation.article,
       this.articleDictationService.sentenceLengthOptionsToValue(this.dictation.sentenceLength)
     );
@@ -88,8 +143,20 @@ export class ArticleDictationPage {
   onPreloadCompleted(result: PreloadResult) {
     this.showPreload = false;
     if (result.useLocalVoice) { this.voiceMode = UIOptionsService.voiceMode.local; }
+    if (this.isPaper) {
+      void this.speakPaperQuestion(true);
+      return;
+    }
     this.speak();
     this.focusAnswerInput();
+  }
+
+  onPracticePlaybackChange(): void {
+    this.dictation.options = this.dictation.options ?? {};
+    this.paperPlayback?.applyPlaybackOptions(this.dictation.options);
+    if (typeof this.dictation.options.speakRate === 'number') {
+      this.speakingRate = this.dictation.options.speakRate;
+    }
   }
 
   private initPreload() {
@@ -124,25 +191,73 @@ export class ArticleDictationPage {
   }
 
   slower() {
+    if (this.isPaper && this.paperPlayback) {
+      this.paperPlayback.slower();
+      return;
+    }
     this.speakingRate = this.speakingRate - 0.1;
     if (this.speakingRate < 0.01) { this.speakingRate = 0.1; }
   }
 
   faster() {
+    if (this.isPaper && this.paperPlayback) {
+      this.paperPlayback.faster();
+      return;
+    }
     this.speakingRate = this.speakingRate + 0.1;
     if (this.speakingRate > 0.99) { this.speakingRate = 1.0; }
   }
 
   speak() {
-    const sentence = this.sentences?.[this.currentIndex];
-    if (!sentence) {
+    if (this.isPaper) {
+      this.stopPaperPlayback();
+      void this.speakPaperQuestion(false);
       return;
     }
+    this.speakCurrentSentence();
+  }
+
+  speakMarked(sentence: string) {
     void this.speechService.speakByVoiceMode(sentence, {
-      rate: this.speakingRate,
       speakPunctuation: !!this.dictation?.options?.speakPunctuation,
       mode: this.voiceMode,
     });
+  }
+
+  onPaperNext() {
+    this.stopPaperPlayback();
+    if (this.paperMarking) {
+      return;
+    }
+    if (this.currentIndex + 1 >= this.sentences.length) {
+      this.paperMarks = this.sentences.map(() => null);
+      this.paperMarking = true;
+      return;
+    }
+    this.currentIndex++;
+    void this.speakPaperQuestion(true);
+  }
+
+  setPaperMark(index: number, correct: boolean) {
+    this.paperMarks = this.paperMarks.map((mark, i) => {
+      if (i !== index) {
+        return mark;
+      }
+      return mark === correct ? null : correct;
+    });
+  }
+
+  markAllPaper(correct: boolean) {
+    this.paperMarks = this.paperMarks.map(() => correct);
+  }
+
+  finishPaper() {
+    if (!this.allPaperMarked) {
+      return;
+    }
+    const histories = this.sentences.map((sentence, index) => this.paperHistory(sentence, this.paperMarks[index] === true));
+    this.analytics.dictationDidFinish(summarizeDictationAttempt(histories));
+    this.navigationService.articleDictationComplete(this.dictation, histories);
   }
 
   submitAnswer() {
@@ -165,6 +280,10 @@ export class ArticleDictationPage {
       this.speak();
       this.focusAnswerInput();
     }
+  }
+
+  openKeyboard() {
+    this.virtualKeyboard?.changeKeyboardType();
   }
 
   onKeyPress(key: string) {
@@ -192,9 +311,111 @@ export class ArticleDictationPage {
     this.answer = this.answer.slice(0, this.answer.length - 1);
   }
 
-  private focusAnswerInput() {
-    if (!this.isKeyboardActive && this.answerInput) {
-      setTimeout(() => this.answerInput.setFocus(), 100);
+  private speakCurrentSentence() {
+    const sentence = this.sentences?.[this.currentIndex];
+    if (!sentence) {
+      return;
     }
+    void this.speechService.speakByVoiceMode(sentence, {
+      rate: this.speakingRate,
+      speakPunctuation: !!this.dictation?.options?.speakPunctuation,
+      mode: this.voiceMode,
+    });
+  }
+
+  private paperHistory(sentence: string, correct: boolean): SentenceHistory {
+    const segments = this.articleDictationService.splitSentence(sentence);
+    const parts = segments.length > 0 ? segments : [sentence];
+    return {
+      question: sentence,
+      answer: '',
+      questionSegments: parts,
+      isCorrect: parts.map(() => correct),
+    };
+  }
+
+  private async speakPaperQuestion(fromQuestion: boolean): Promise<void> {
+    const run = ++this.paperPlaybackId;
+    this.paperSpeaking = true;
+    const spoken = await this.speakPaperRepeats(this.paperRepeat, run);
+    if (!spoken || !this.paperRunActive(run) || !fromQuestion || !this.paperAutoPlay) {
+      if (this.paperPlaybackId === run) {
+        this.paperSpeaking = false;
+      }
+      return;
+    }
+    const continued = await this.waitForPaperPause(run);
+    if (!(continued && this.paperRunActive(run) && this.paperAutoPlay)) {
+      if (this.paperPlaybackId === run) {
+        this.paperSpeaking = false;
+      }
+      return;
+    }
+    this.onPaperNext();
+  }
+
+  private paperRunActive(run: number): boolean {
+    return run === this.paperPlaybackId && !this.paperMarking;
+  }
+
+  private async speakPaperRepeats(remaining: number, run: number): Promise<boolean> {
+    if (!this.paperRunActive(run)) {
+      return false;
+    }
+    if (remaining <= 0) {
+      return true;
+    }
+    await this.speakPaperAndWait(run);
+    if (remaining === 1 || !this.paperRunActive(run)) {
+      return this.paperRunActive(run);
+    }
+    const continued = await this.waitForPaperPause(run);
+    if (!continued || !this.paperRunActive(run)) {
+      return false;
+    }
+    return this.speakPaperRepeats(remaining - 1, run);
+  }
+
+  private speakPaperAndWait(run: number): Promise<unknown> {
+    const sentence = this.sentences?.[this.currentIndex];
+    if (!sentence || !this.paperRunActive(run)) {
+      return Promise.resolve();
+    }
+    return this.speechService.speakByVoiceMode(sentence, {
+      rate: this.paperRate,
+      speakPunctuation: !!this.dictation?.options?.speakPunctuation,
+      mode: this.voiceMode,
+    });
+  }
+
+  private waitForPaperPause(run: number): Promise<boolean> {
+    return new Promise(resolve => {
+      this.paperPauseResolve = resolve;
+      this.paperPauseTimer = setTimeout(() => {
+        this.paperPauseTimer = null;
+        this.paperPauseResolve = null;
+        resolve(this.paperPlaybackId === run);
+      }, this.paperPauseMs);
+    });
+  }
+
+  private stopPaperPlayback() {
+    this.paperPlaybackId++;
+    this.paperSpeaking = false;
+    if (this.paperPauseTimer != null) {
+      clearTimeout(this.paperPauseTimer);
+      this.paperPauseTimer = null;
+    }
+    const resolve = this.paperPauseResolve;
+    this.paperPauseResolve = null;
+    resolve?.(false);
+    this.speechService.stop();
+  }
+
+  private focusAnswerInput() {
+    if (this.isPaper || this.isKeyboardActive || !this.answerInput) {
+      return;
+    }
+    setTimeout(() => this.answerInput.setFocus(), 100);
   }
 }

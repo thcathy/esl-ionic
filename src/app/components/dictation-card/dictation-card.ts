@@ -3,7 +3,7 @@ import {Component, Input, OnInit, ViewChild} from '@angular/core';
 import {AlertController, ModalController, ToastController} from '@ionic/angular';
 import {TranslateService} from '@ngx-translate/core';
 import {Dictation, Dictations} from '../../entity/dictation';
-import {resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {practiceTypeForSentenceList, resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {DictationHelper} from '../../services/dictation/dictation-helper.service';
 import {MemberDictationService} from '../../services/dictation/member-dictation.service';
 import {ManageVocabHistoryService} from '../../services/member/manage-vocab-history.service';
@@ -63,6 +63,7 @@ export class DictationCardComponent implements OnInit {
               private readonly shareService: ShareService) {}
 
   get sourceType() { return Dictations.Source; }
+  get vocabPracticeType() { return VocabPracticeType; }
   get memberVocabularies() { return (this.dictation?.vocabs ?? []).map(v => v.word).map(w => this.manageVocabHistoryService.findMemberVocabulary(w)); }
 
   async ngOnInit() {
@@ -71,9 +72,18 @@ export class DictationCardComponent implements OnInit {
       this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType),
     ]);
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
-    this.practiceType = resolveVocabPracticeType(
+    const remembered = resolveVocabPracticeType(
       this.dictation?.options?.practiceType || savedPracticeType
     );
+    this.practiceType = this.dictationHelper.isSentenceDictation(this.dictation)
+      ? practiceTypeForSentenceList(remembered)
+      : remembered;
+  }
+
+  onPracticeTypeChange(type: VocabPracticeType) {
+    this.practiceType = this.dictationHelper.isSentenceDictation(this.dictation)
+      ? practiceTypeForSentenceList(type)
+      : resolveVocabPracticeType(type);
   }
 
   highlightRecommend() {
@@ -195,7 +205,10 @@ export class DictationCardComponent implements OnInit {
   }
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
-    const resolvedType = resolveVocabPracticeType(practiceType ?? this.practiceType);
+    const sentenceList = this.dictationHelper.isSentenceDictation(dictation);
+    const resolvedType = sentenceList
+      ? practiceTypeForSentenceList(practiceType ?? this.practiceType)
+      : resolveVocabPracticeType(practiceType ?? this.practiceType);
     this.practiceType = resolvedType;
     this.persistStartOptions(resolvedType);
 
@@ -205,12 +218,20 @@ export class DictationCardComponent implements OnInit {
       voiceMode: this.selectedVoiceMode,
     };
 
-    if (this.dictationHelper.isSentenceDictation(dictation) && this.articleDictationOptions) {
-      dictation.options.caseSensitiveSentence = this.articleDictationOptions.caseSensitive.checked;
-      dictation.options.checkPunctuation = this.articleDictationOptions.checkPunctuation.checked;
-      dictation.options.speakPunctuation = this.articleDictationOptions.speakPunctuation.checked;
-    } else if (!this.dictationHelper.isSentenceDictation(dictation)) {
-      this.practiceTypeSelector?.applyPaperPlayback(dictation.options);
+    if (sentenceList && this.articleDictationOptions) {
+      if (resolvedType !== VocabPracticeType.Paper && this.articleDictationOptions.caseSensitive) {
+        dictation.options.caseSensitiveSentence = this.articleDictationOptions.caseSensitive.checked;
+      }
+      if (resolvedType !== VocabPracticeType.Paper && this.articleDictationOptions.checkPunctuation) {
+        dictation.options.checkPunctuation = this.articleDictationOptions.checkPunctuation.checked;
+      }
+      if (this.articleDictationOptions.speakPunctuation) {
+        dictation.options.speakPunctuation = this.articleDictationOptions.speakPunctuation.checked;
+      }
+    }
+    if (this.practiceTypeSelector) {
+      this.practiceTypeSelector.selectedType = resolvedType;
+      this.practiceTypeSelector.applyPaperPlayback(dictation.options);
     }
     return dictation;
   }

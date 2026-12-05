@@ -14,6 +14,8 @@ import {ActivatedRoute} from '@angular/router';
 import {Dictation, Dictations} from '../../entity/dictation';
 import {DictationType, EditDictationPageMode} from './edit-dictation-page-enum';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {VocabPracticeTypeSelectorComponent} from '../../components/vocab-practice-type-selector/vocab-practice-type-selector.component';
+import {UIOptionsService} from '../../services/ui-options.service';
 import {ArticleDictationOptionsComponent} from "../../components/article-dictation-options/article-dictation-options.component";
 import {IonicModule, IonToggle} from "@ionic/angular";
 import {StorageService} from '../../services/storage.service';
@@ -271,6 +273,45 @@ describe('EditDictationPage', () => {
           expect(dictation.sentenceLength).toEqual('Short');
           expect(dictation.article).toEqual('This is a article.');
           expect(dictation.source).toEqual(Dictations.Source.FillIn);
+          expect(dictation.options.practiceType).toEqual(VocabPracticeType.Spell);
+        }));
+
+        it('saves Type the answer as Spell and Write on paper as Paper, with paper playback', fakeAsync(() => {
+          component.question.setValue('I go to school.');
+          component.sentenceLength.setValue('Long');
+          component.type.setValue(DictationType.Sentence);
+          component.wordPracticeType.setValue(VocabPracticeType.Puzzle);
+          component.startDictationNow();
+
+          let dictation = navigationServiceSpy.startDictation.calls.mostRecent().args[0] as Dictation;
+          expect(dictation.options.practiceType).toEqual(VocabPracticeType.Spell);
+          expect(dictation.sentenceLength).toEqual('Long');
+          let saved = new Map<string, any>(storageSpy.set.calls.allArgs().map((args: any[]) => [args[0], args[1]]));
+          expect(saved.get(UIOptionsService.keys.vocabPracticeType)).toEqual(VocabPracticeType.Spell);
+          expect(saved.get(UIOptionsService.keys.editDictationWordPracticeType)).toEqual(VocabPracticeType.Spell);
+
+          const selector = new VocabPracticeTypeSelectorComponent({
+            loadOption: () => Promise.resolve(null),
+            saveOption: () => Promise.resolve(null),
+          } as any);
+          selector.repeatCount = 3;
+          selector.pauseSeconds = 4;
+          selector.speed = 0.5;
+          selector.autoPlayNext = true;
+          component.practiceTypeSelector = selector;
+          component.wordPracticeType.setValue(VocabPracticeType.Paper);
+          component.startDictationNow();
+
+          dictation = navigationServiceSpy.startDictation.calls.mostRecent().args[0] as Dictation;
+          expect(dictation.options.practiceType).toEqual(VocabPracticeType.Paper);
+          expect(dictation.options.repeatCount).toBe(3);
+          expect(dictation.options.pauseSeconds).toBe(4);
+          expect(dictation.options.speakRate).toBe(0.5);
+          expect(dictation.options.autoPlayNext).toBeTrue();
+          expect(dictation.sentenceLength).toEqual('Long');
+          saved = new Map<string, any>(storageSpy.set.calls.allArgs().map((args: any[]) => [args[0], args[1]]));
+          expect(saved.get(UIOptionsService.keys.vocabPracticeType)).toEqual(VocabPracticeType.Paper);
+          expect(saved.get(UIOptionsService.keys.editDictationWordPracticeType)).toEqual(VocabPracticeType.Paper);
         }));
 
         it('start instant dictation by single word will navigate to start dictation page', fakeAsync(() => {
