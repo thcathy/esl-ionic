@@ -162,7 +162,7 @@
           @if (showPracticeOptions && dictationHelper.isSentenceDictation(dictation)) {
             <app-article-dictation-options
               #articleDictationOptions
-              [hideAnswerChecks]="practiceType === vocabPracticeType.Paper">
+              [practiceType]="practiceType">
             </app-article-dictation-options>
           }
 

@@ -5,6 +5,7 @@ import {ArticleDictationOptionsComponent} from './article-dictation-options.comp
 import {SharedTestModule} from "../../../testing/shared-test.module";
 import {StorageSpy} from "../../../testing/mocks-ionic";
 import {UIOptionsService} from "../../services/ui-options.service";
+import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {importProvidersFrom} from "@angular/core";
 
 describe('ArticleDictationOptionsComponent', () => {
@@ -37,7 +38,7 @@ describe('ArticleDictationOptionsComponent', () => {
 
   it('hides case and punctuation for Write on paper and keeps speak punctuation', () => {
     const paperFixture = TestBed.createComponent(ArticleDictationOptionsComponent);
-    paperFixture.componentInstance.hideAnswerChecks = true;
+    paperFixture.componentInstance.practiceType = VocabPracticeType.Paper;
     paperFixture.detectChanges();
 
     const text = paperFixture.nativeElement.textContent;
