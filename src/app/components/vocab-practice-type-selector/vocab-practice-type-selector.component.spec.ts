@@ -37,7 +37,7 @@ describe('VocabPracticeTypeSelectorComponent', () => {
       expect(wordNames).toContain('Puzzle');
 
       const sentenceFixture = TestBed.createComponent(VocabPracticeTypeSelectorComponent);
-      sentenceFixture.componentInstance.sentenceList = true;
+      sentenceFixture.componentInstance.isSentenceDictation = true;
       sentenceFixture.detectChanges();
       const sentenceNames = Array.from(sentenceFixture.nativeElement.querySelectorAll('.type-name'))
         .map((node: HTMLElement) => node.textContent.trim());

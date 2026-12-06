@@ -72,12 +72,12 @@ export class DictationCardComponent implements OnInit {
       this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType),
     ]);
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
-    const remembered = resolveVocabPracticeType(
+    const resolvedType = resolveVocabPracticeType(
       this.dictation?.options?.practiceType || savedPracticeType
     );
     this.practiceType = this.dictationHelper.isSentenceDictation(this.dictation)
-      ? practiceTypeForSentenceList(remembered)
-      : remembered;
+      ? practiceTypeForSentenceList(resolvedType)
+      : resolvedType;
   }
 
   onPracticeTypeChange(type: VocabPracticeType) {
@@ -205,8 +205,8 @@ export class DictationCardComponent implements OnInit {
   }
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
-    const sentenceList = this.dictationHelper.isSentenceDictation(dictation);
-    const resolvedType = sentenceList
+    const isSentenceDictation = this.dictationHelper.isSentenceDictation(dictation);
+    const resolvedType = isSentenceDictation
       ? practiceTypeForSentenceList(practiceType ?? this.practiceType)
       : resolveVocabPracticeType(practiceType ?? this.practiceType);
     this.practiceType = resolvedType;
@@ -218,7 +218,7 @@ export class DictationCardComponent implements OnInit {
       voiceMode: this.selectedVoiceMode,
     };
 
-    if (sentenceList && this.articleDictationOptions) {
+    if (isSentenceDictation && this.articleDictationOptions) {
       if (resolvedType !== VocabPracticeType.Paper && this.articleDictationOptions.caseSensitive) {
         dictation.options.caseSensitiveSentence = this.articleDictationOptions.caseSensitive.checked;
       }

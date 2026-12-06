@@ -146,7 +146,7 @@
           @if (showPracticeOptions) {
             <app-vocab-practice-type-selector
               class="start-type-selector"
-              [sentenceList]="dictationHelper.isSentenceDictation(dictation)"
+              [isSentenceDictation]="dictationHelper.isSentenceDictation(dictation)"
               [selectedType]="practiceType"
               (selectedTypeChange)="onPracticeTypeChange($event)">
             </app-vocab-practice-type-selector>

@@ -35,9 +35,7 @@ export class ArticleDictationOptionsComponent implements AfterViewInit {
     ]);
     this.caseSensitiveChecked = this.toBoolean(caseSensitive);
     this.checkPunctuationChecked = this.toBoolean(checkPunctuation);
-    if (this.speakPunctuation) {
-      this.speakPunctuation.checked = this.toBoolean(speakPunctuation);
-    }
+    this.speakPunctuation.checked = this.toBoolean(speakPunctuation);
   }
 
   optionChanged(event: { detail?: { checked?: boolean } }, key: string): void {
