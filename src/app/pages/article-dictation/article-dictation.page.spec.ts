@@ -141,9 +141,11 @@ describe('ArticleDictationPage', () => {
 
     it('plays a marked sentence once without waiting', () => {
       component.marking = true;
+      component.dictation.options.speakRate = 0.4;
       component.speakMarked('She runs.');
 
       expect(component.speechService.speakByVoiceMode).toHaveBeenCalledOnceWith('She runs.', jasmine.objectContaining({
+        rate: 0.4,
         speakPunctuation: true,
       }));
       expect(component.speaking).toBeFalse();

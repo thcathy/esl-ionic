@@ -59,19 +59,21 @@ export class Playback {
   async play(request: PlaybackRequest): Promise<void> {
     const run = ++this.playbackId;
     this.speaking = true;
-    const spoken = await this.repeats(request.repeat, run, request);
-    if (!spoken || !this.active(run, request) || !request.fromQuestion || !request.autoPlay()) {
-      if (this.playbackId === run) {
+    let autoNext = false;
+    try {
+      const spoken = await this.repeats(request.repeat, run, request);
+      if (!spoken || !this.active(run, request) || !request.fromQuestion || !request.autoPlay()) {
+        return;
+      }
+      const continued = await this.pause(run, request.pauseMs());
+      if (!(continued && this.active(run, request) && request.autoPlay())) {
+        return;
+      }
+      autoNext = true;
+    } finally {
+      if (!autoNext && this.playbackId === run) {
         this.speaking = false;
       }
-      return;
-    }
-    const continued = await this.pause(run, request.pauseMs());
-    if (!(continued && this.active(run, request) && request.autoPlay())) {
-      if (this.playbackId === run) {
-        this.speaking = false;
-      }
-      return;
     }
     request.onAutoNext();
   }

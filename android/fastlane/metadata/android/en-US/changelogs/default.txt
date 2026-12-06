@@ -1,1 +1,1 @@
-Single Word now has Write on paper: write each word as you listen, then mark your answers at the end. You can change playback while listening.
+Sentence and article lists now have Write on paper: listen to each sentence, write it down, then mark your answers at the end. Keyboard practice is now named Type the answer.

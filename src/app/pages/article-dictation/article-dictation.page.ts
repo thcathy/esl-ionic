@@ -212,6 +212,7 @@ export class ArticleDictationPage {
 
   speakMarked(sentence: string) {
     void this.speechService.speakByVoiceMode(sentence, {
+      rate: this.speakRate,
       speakPunctuation: !!this.dictation?.options?.speakPunctuation,
       mode: this.voiceMode,
     });

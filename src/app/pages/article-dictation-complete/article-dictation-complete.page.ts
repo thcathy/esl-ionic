@@ -9,6 +9,7 @@ import {StorageService} from '../../services/storage.service';
 import {FFSAuthService} from '../../services/auth.service';
 import {DictationCardComponent} from '../../components/dictation-card/dictation-card';
 import {InAppReviewService} from '../../services/in-app-review.service';
+import {SpeechService} from '../../services/speech.service';
 
 @Component({
     selector: 'app-article-dictation-complete',
@@ -36,6 +37,7 @@ export class ArticleDictationCompletePage implements OnInit {
     public storage: StorageService,
     public authService: FFSAuthService,
     private inAppReview: InAppReviewService,
+    private speechService: SpeechService,
   ) { }
 
   ngOnInit() {}
@@ -82,6 +84,7 @@ export class ArticleDictationCompletePage implements OnInit {
   }
 
   async retryWithOptions() {
+    void this.speechService.ensureVoiceLoaded();
     const start = (d: Dictation) => {
       const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
       this.openDictation(updated);

@@ -284,7 +284,7 @@ describe('EditDictationPage', () => {
           component.startDictationNow();
 
           let dictation = navigationServiceSpy.startDictation.calls.mostRecent().args[0] as Dictation;
-          expect(dictation.options.practiceType).toEqual(VocabPracticeType.Puzzle);
+          expect(dictation.options.practiceType).toEqual(VocabPracticeType.Spell);
           expect(dictation.sentenceLength).toEqual('Long');
           let saved = new Map<string, any>(storageSpy.set.calls.allArgs().map((args: any[]) => [args[0], args[1]]));
           expect(saved.get(UIOptionsService.keys.vocabPracticeType)).toEqual(VocabPracticeType.Puzzle);

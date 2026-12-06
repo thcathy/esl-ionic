@@ -121,7 +121,7 @@ export class VocabPracticeTypeSelectorComponent implements OnChanges, OnInit, Af
   }
 
   onSelectedTypeChange(value: VocabPracticeType) {
-    const resolved = resolveVocabPracticeType(value);
+    const resolved = resolveVocabPracticeType(value, this.isSentenceDictation);
     if (resolved === this.selectedType) {
       return;
     }

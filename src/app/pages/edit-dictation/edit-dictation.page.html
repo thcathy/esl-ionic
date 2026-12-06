@@ -88,7 +88,7 @@
                         @if (mode === pageMode.Start) {
                           <app-vocab-practice-type-selector
                             [isSentenceDictation]="type.value === dictationType.Sentence"
-                            [selectedType]="wordPracticeType.value || practiceType.Spell"
+                            [selectedType]="displayedPracticeType"
                             (selectedTypeChange)="wordPracticeType.setValue($event)">
                           </app-vocab-practice-type-selector>
                           <app-voice-mode-selector
@@ -148,7 +148,7 @@
                             @if (mode === pageMode.Start) {
                               <app-article-dictation-options
                                 #articleDictationOptions
-                                [practiceType]="wordPracticeType.value || practiceType.Spell">
+                                [practiceType]="displayedPracticeType">
                               </app-article-dictation-options>
                             }
                           </div>

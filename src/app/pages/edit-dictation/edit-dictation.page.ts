@@ -168,6 +168,14 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   get voiceMode() { return this.inputForm.get('voiceMode'); }
 
   get practiceType() { return VocabPracticeType; }
+
+  get displayedPracticeType(): VocabPracticeType {
+    return resolveVocabPracticeType(
+      this.wordPracticeType?.value,
+      this.type?.value === DictationType.Sentence,
+    );
+  }
+
   get pageMode() { return EditDictationPageMode; }
   get dictationType() { return DictationType; }
   get maxArticleLength() { return EditDictationPage.MAX_ARTICLE_LENGTH; }
@@ -244,17 +252,18 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   }
 
   startDictationNow() {
+    void this.speechService.ensureVoiceLoaded();
     this.persistOptions();
     const d = this.prepareDictation();
     this.navService.startDictation(d);
   }
 
   private practiceTypeToStart(): VocabPracticeType {
-    return resolveVocabPracticeType(this.wordPracticeType.value);
+    return this.displayedPracticeType;
   }
 
   private persistOptions() {
-    const practiceType = this.practiceTypeToStart();
+    const practiceType = resolveVocabPracticeType(this.wordPracticeType.value);
     const options: Record<string, unknown> = {
       [UIOptionsService.keys.ttsVoiceMode]: this.voiceMode.value || UIOptionsService.voiceMode.online,
       [UIOptionsService.keys.editDictationType]: this.type.value || DictationType.Word,
