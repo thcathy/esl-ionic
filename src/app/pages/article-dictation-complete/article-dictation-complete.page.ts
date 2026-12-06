@@ -1,6 +1,7 @@
 import {Component, OnInit, ViewChild} from '@angular/core';
 import {Dictation, Dictations} from "../../entity/dictation";
 import {SentenceHistory} from "../../entity/sentence-history";
+import {DictationHelper} from "../../services/dictation/dictation-helper.service";
 import {DictationService} from "../../services/dictation/dictation.service";
 import {NavigationService} from "../../services/navigation.service";
 import {TranslateService} from "@ngx-translate/core";
@@ -10,6 +11,7 @@ import {FFSAuthService} from '../../services/auth.service';
 import {DictationCardComponent} from '../../components/dictation-card/dictation-card';
 import {InAppReviewService} from '../../services/in-app-review.service';
 import {SpeechService} from '../../services/speech.service';
+import {EditDictationPageMode} from '../edit-dictation/edit-dictation-page-enum';
 
 @Component({
     selector: 'app-article-dictation-complete',
@@ -38,6 +40,7 @@ export class ArticleDictationCompletePage implements OnInit {
     public authService: FFSAuthService,
     private inAppReview: InAppReviewService,
     private speechService: SpeechService,
+    private dictationHelper: DictationHelper,
   ) { }
 
   ngOnInit() {}
@@ -105,7 +108,7 @@ export class ArticleDictationCompletePage implements OnInit {
 
   openDictation(d: Dictation) {
     if (this.loader) this.loader.dismiss();
-    this.navigationService.retryDictation(d);
+    void this.navigationService.retryDictation(d);
   }
 
   showCannotGetDictation(error) {
@@ -115,11 +118,23 @@ export class ArticleDictationCompletePage implements OnInit {
   }
 
   showEditButton(): boolean {
-    return !!this.dictation
-      && this.authService.isAuthenticated()
-      && this.dictation.source === Dictations.Source.FillIn
-      && this.dictation.id > 0
-      && this.dictation.creator?.emailAddress === this.authService.userProfile?.email;
+    return this.editMode() !== null;
+  }
+
+  editDictation() {
+    const mode = this.editMode();
+    if (!mode) {
+      return;
+    }
+    void this.navigationService.editDictation(this.dictation, mode);
+  }
+
+  private editMode(): EditDictationPageMode | null {
+    return this.dictationHelper.editModeForDictation(
+      this.dictation,
+      this.authService.isAuthenticated(),
+      this.authService.userProfile?.email,
+    );
   }
 
 }

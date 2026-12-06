@@ -1,6 +1,7 @@
 import {Injectable} from '@angular/core';
 import {Dictation, Dictations} from '../../entity/dictation';
 import {Vocab} from '../../entity/vocab';
+import {EditDictationPageMode} from '../../pages/edit-dictation/edit-dictation-page-enum';
 import {ValidationUtils} from '../../utils/validation-utils';
 
 @Injectable({ providedIn: 'root' })
@@ -8,8 +9,25 @@ export class DictationHelper {
 
   constructor () {}
 
-  isInstantDictation(dictation: Dictation): boolean {
-    return dictation.id < 0;
+  isInstantDictation(dictation: Dictation | null | undefined): boolean {
+    return dictation != null && dictation.id < 0;
+  }
+
+  editModeForDictation(
+    dictation: Dictation | null | undefined,
+    isAuthenticated: boolean,
+    userEmail?: string | null,
+  ): EditDictationPageMode | null {
+    if (!dictation || dictation.source !== Dictations.Source.FillIn) {
+      return null;
+    }
+    if (this.isInstantDictation(dictation)) {
+      return EditDictationPageMode.Start;
+    }
+    if (isAuthenticated && dictation.id > 0 && !!userEmail && dictation.creator?.emailAddress === userEmail) {
+      return EditDictationPageMode.Edit;
+    }
+    return null;
   }
 
   /**

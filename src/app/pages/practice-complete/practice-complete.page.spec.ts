@@ -1,7 +1,7 @@
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {ComponentFixture, fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
 
-import {of} from 'rxjs';
+import {NEVER, of} from 'rxjs';
 import {
   DictationServiceSpy,
   FFSAuthServiceSpy,
@@ -17,6 +17,7 @@ import {TestData} from '../../../testing/test-data';
 import {member1} from '../../../testing/test-data';
 import {Dictation} from '../../entity/dictation';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {EditDictationPageMode} from '../edit-dictation/edit-dictation-page-enum';
 import {FFSAuthService} from '../../services/auth.service';
 import {DictationService} from '../../services/dictation/dictation.service';
 import {IonicComponentService} from '../../services/ionic-component.service';
@@ -25,6 +26,7 @@ import {NavigationService} from '../../services/navigation.service';
 import {VocabPracticeService} from '../../services/practice/vocab-practice.service';
 import {StorageService} from '../../services/storage.service';
 import {InAppReviewService} from '../../services/in-app-review.service';
+import {SpeechService} from '../../services/speech.service';
 import {PracticeCompletePage, PracticeCompletePageInput} from './practice-complete.page';
 
 describe('PracticeCompletePage', () => {
@@ -32,7 +34,7 @@ describe('PracticeCompletePage', () => {
   let fixture: ComponentFixture<PracticeCompletePage>;
   let dictationServiceSpy, vocabPracticeServiceSpy, storageSpy,
     authServiceSpy, navigationServiceSpy, manageVocabHistoryServiceSpy, ionicComponentServiceSpy,
-    inAppReviewServiceSpy;
+    inAppReviewServiceSpy, speechServiceSpy;
   let defaultInput;
 
   beforeEach(waitForAsync(() => {
@@ -45,6 +47,7 @@ describe('PracticeCompletePage', () => {
     manageVocabHistoryServiceSpy = ManageVocabHistoryServiceSpy();
     ionicComponentServiceSpy = IonicComponentServiceSpy();
     inAppReviewServiceSpy = InAppReviewServiceSpy();
+    speechServiceSpy = jasmine.createSpyObj('SpeechService', ['ensureVoiceLoaded']);
 
     TestBed.configureTestingModule({
       declarations: [ PracticeCompletePage ],
@@ -61,6 +64,7 @@ describe('PracticeCompletePage', () => {
         { provide: ManageVocabHistoryService, useValue: manageVocabHistoryServiceSpy },
         { provide: IonicComponentService, useValue: ionicComponentServiceSpy },
         { provide: InAppReviewService, useValue: inAppReviewServiceSpy },
+        { provide: SpeechService, useValue: speechServiceSpy },
       ]
     })
     .compileComponents();
@@ -81,13 +85,15 @@ describe('PracticeCompletePage', () => {
 
   describe('history', () => {
     it('does not save when history was already stored', fakeAsync(() => {
-      defaultInput.dictation = TestData.instantDictation();
+      defaultInput.dictation = TestData.fillInDictation();
+      defaultInput.dictation.options = { practiceType: VocabPracticeType.Spell };
       defaultInput.historyStored = true;
       const params = { 'practiceCompletePageInput': defaultInput };
       storageSpy.get.and.callFake((param) => params[param]);
       authServiceSpy.isAuthenticated.and.returnValue(true);
 
       component.ionViewWillEnter();
+      tick();
 
       expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
     }));
@@ -100,7 +106,7 @@ describe('PracticeCompletePage', () => {
 
       component.ionViewWillEnter();
       tick();
-      fixture.detectChanges();
+
       expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(0);
       expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(0);
       expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
@@ -108,6 +114,7 @@ describe('PracticeCompletePage', () => {
 
     it('does not save Puzzle', fakeAsync(() => {
       defaultInput.dictation.options.practiceType = VocabPracticeType.Puzzle;
+      authServiceSpy.isAuthenticated.and.returnValue(true);
       const params = { 'practiceCompletePageInput': defaultInput };
       storageSpy.get.and.callFake((param) => params[param]);
       component.ionViewWillEnter();
@@ -188,8 +195,8 @@ describe('PracticeCompletePage', () => {
     }));
   });
 
-  describe('generate dictation', () => {
-    beforeEach(fakeAsync(() => {
+  describe('Retry on Finished Practice', () => {
+    it('restarts a generated dictation directly with the selected practice type without fetching by id', fakeAsync(() => {
       defaultInput.dictation = TestData.generateDictation();
       defaultInput.dictation = defaultInput.dictation.withRetryWrongWordOptions();
       defaultInput.dictation.options.practiceType = VocabPracticeType.Puzzle;
@@ -198,114 +205,137 @@ describe('PracticeCompletePage', () => {
       component.ionViewWillEnter();
       tick();
       fixture.detectChanges();
-    }));
 
-    it('retry all will go to vocabulary starter with correct vocabulary practice type', fakeAsync(() => {
-      const cardSpy = jasmine.createSpyObj('DictationCardComponent', ['getSelectedPracticeType', 'prepareStartDictation']);
-      cardSpy.getSelectedPracticeType.and.returnValue(defaultInput.dictation.options.practiceType);
-      cardSpy.prepareStartDictation.and.callFake((d: Dictation) => d);
-      component.dictationCard = cardSpy as any;
+      component.dictationCard.onPracticeTypeChange(VocabPracticeType.Paper);
       component.retryWithOptions(false);
 
-      expect(navigationServiceSpy.retryDictation.calls.count()).toEqual(1);
+      expect(speechServiceSpy.ensureVoiceLoaded).toHaveBeenCalledTimes(1);
+      expect(dictationServiceSpy.getById).not.toHaveBeenCalled();
+      expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
       const dictationInParam = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
-      expect(dictationInParam.options.practiceType).toEqual(defaultInput.dictation.options.practiceType);
+      expect(dictationInParam.options.practiceType).toEqual(VocabPracticeType.Paper);
       expect(dictationInParam.options.retryWrongWord).toBeFalse();
       expect(dictationInParam.options.vocabPracticeHistories?.length).toEqual(0);
     }));
 
-    it('do not show retry wrong word', fakeAsync(() => {
-      expect(component.showRetryIncorrect()).toBeFalse();
-    }));
-  });
-
-  describe('fill in (saved) dictation', () => {
-    let dictation = TestData.fillInDictation();
-
-    beforeEach(fakeAsync(() => {
-      dictation = dictation.withRetryWrongWordOptions();
-      dictation.options.practiceType = VocabPracticeType.Spell;
-      dictation.id = 999;
-      dictationServiceSpy.getById.and.returnValue(of(dictation));
-      defaultInput.mark = 1;  // not fully correct
+    it('shows practice options and restarts an instant dictation directly with selected options on Retry All', fakeAsync(() => {
+      const instant = TestData.instantDictation();
+      instant.id = -1;
+      instant.options = { practiceType: VocabPracticeType.Spell };
+      defaultInput.dictation = instant;
       const params = { 'practiceCompletePageInput': defaultInput };
       storageSpy.get.and.callFake((param) => params[param]);
+
       component.ionViewWillEnter();
       tick();
       fixture.detectChanges();
-      const cardSpy = jasmine.createSpyObj('DictationCardComponent', ['getSelectedPracticeType', 'prepareStartDictation']);
-      cardSpy.getSelectedPracticeType.and.returnValue(VocabPracticeType.Spell);
-      cardSpy.prepareStartDictation.and.callFake((d: Dictation) => d);
-      component.dictationCard = cardSpy as any;
-    }));
 
-    it('retry all should fetch latest dictation and retry without wrong-word histories', fakeAsync(() => {
+      const cardEl = fixture.nativeElement.querySelector('app-dictation-card');
+      expect(cardEl.querySelector('app-vocab-practice-type-selector')).not.toBeNull();
+      expect(cardEl.querySelector('app-voice-mode-selector')).not.toBeNull();
+
+      component.dictationCard.onPracticeTypeChange(VocabPracticeType.Paper);
       component.retryWithOptions(false);
-      tick();
-      expect(navigationServiceSpy.retryDictation.calls.count()).toEqual(1);
-      const dictationInParam = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
-      expect(dictationInParam.options.practiceType).toEqual(VocabPracticeType.Spell);
-      expect(dictationInParam.options.retryWrongWord).toBeFalse();
-      expect(dictationInParam.options.vocabPracticeHistories?.length).toEqual(0);
+
+      expect(speechServiceSpy.ensureVoiceLoaded).toHaveBeenCalledTimes(1);
+      expect(dictationServiceSpy.getById).not.toHaveBeenCalled();
+      expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
+      const restarted = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
+      expect(restarted.options.practiceType).toEqual(VocabPracticeType.Paper);
+      expect(restarted.options.retryWrongWord).toBeFalse();
+      expect(restarted.options.vocabPracticeHistories?.length).toEqual(0);
     }));
 
-    it('show retry wrong word', fakeAsync(() => {
+    describe('for saved FillIn dictations', () => {
+      let dictation: Dictation;
+
+      beforeEach(fakeAsync(() => {
+        dictation = TestData.fillInDictation().withRetryWrongWordOptions();
+        dictation.options.practiceType = VocabPracticeType.Spell;
+        dictation.id = 999;
+        dictationServiceSpy.getById.and.returnValue(of(dictation));
+        defaultInput.dictation = dictation;
+        defaultInput.mark = 1;
+        const params = { 'practiceCompletePageInput': defaultInput };
+        storageSpy.get.and.callFake((param) => params[param]);
+        component.ionViewWillEnter();
+        tick();
+        fixture.detectChanges();
+      }));
+
+      it('fetches latest dictation and restarts all words without wrong-word histories', fakeAsync(() => {
+        component.retryWithOptions(false);
+        tick();
+
+        expect(speechServiceSpy.ensureVoiceLoaded).toHaveBeenCalledTimes(1);
+        expect(dictationServiceSpy.getById).toHaveBeenCalledOnceWith(999);
+        expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
+        const dictationInParam = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
+        expect(dictationInParam.options.practiceType).toEqual(VocabPracticeType.Spell);
+        expect(dictationInParam.options.retryWrongWord).toBeFalse();
+        expect(dictationInParam.options.vocabPracticeHistories?.length).toEqual(0);
+      }));
+
+      it('passes wrong-word histories when retrying incorrect words', fakeAsync(() => {
+        component.retryWithOptions(true);
+        tick();
+
+        expect(speechServiceSpy.ensureVoiceLoaded).toHaveBeenCalledTimes(1);
+        expect(dictationServiceSpy.getById).toHaveBeenCalledOnceWith(999);
+        expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
+        const dictationInParam = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
+        expect(dictationInParam.options.practiceType).toEqual(dictation.options.practiceType);
+        expect(dictationInParam.options.retryWrongWord).toBeTrue();
+        expect(dictationInParam.options.vocabPracticeHistories?.length).toEqual(2);
+      }));
+    });
+  });
+
+  describe('Retry Incorrect button', () => {
+    it('shows Retry Incorrect when saved or generated runs have misses and hides it on full marks or instant FillIn', () => {
+      component.histories = TestData.vocabPracticeHistories;
+
+      component.dictation = { ...TestData.fillInDictation(), id: 999 };
+      component.mark = 1;
       expect(component.showRetryIncorrect()).toBeTrue();
-    }));
 
-    it('retry wrong word only will set options', fakeAsync(() => {
-      component.retryWithOptions(true);
-      tick();
-      expect(navigationServiceSpy.retryDictation.calls.count()).toEqual(1);
-      const dictationInParam = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
-      console.log(`${JSON.stringify(dictationInParam.options)}`);
-      expect(dictationInParam.options.practiceType).toEqual(dictation.options.practiceType);
-      expect(dictationInParam.options.retryWrongWord).toBeTrue();
-      expect(dictationInParam.options.vocabPracticeHistories?.length).toEqual(2);
-    }));
+      component.dictation = TestData.generateDictation();
+      expect(component.showRetryIncorrect()).toBeTrue();
 
-    it('retry all will set options without retry-wrong-word histories', fakeAsync(() => {
-      component.retryWithOptions(false);
-      tick();
-      expect(navigationServiceSpy.retryDictation.calls.count()).toEqual(1);
-      const dictationInParam = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
-      expect(dictationInParam.options.practiceType).toEqual(dictation.options.practiceType);
-      expect(dictationInParam.options.retryWrongWord).toBeFalse();
-      expect(dictationInParam.options.vocabPracticeHistories?.length).toEqual(0);
-    }));
+      component.mark = component.histories.length;
+      expect(component.showRetryIncorrect()).toBeFalse();
 
+      component.mark = 1;
+      const instant = TestData.instantDictation();
+      instant.id = -1;
+      component.dictation = instant;
+      expect(component.showRetryIncorrect()).toBeFalse();
+    });
   });
 
   describe('in-app review', () => {
-    it('calls considerReview after init regardless of history HTTP', fakeAsync(() => {
+    it('always considers review after entering whether history is saved or skipped', fakeAsync(() => {
       defaultInput.dictation = TestData.fillInDictation();
       defaultInput.dictation.options = { practiceType: VocabPracticeType.Spell };
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
+      storageSpy.get.and.callFake((param) => ({ 'practiceCompletePageInput': defaultInput })[param]);
       authServiceSpy.isAuthenticated.and.returnValue(true);
-      dictationServiceSpy.createVocabDictationHistory.and.returnValue({ subscribe: () => ({}) });
+      dictationServiceSpy.createVocabDictationHistory.and.returnValue(NEVER);
 
       component.ionViewWillEnter();
       tick();
-
       expect(inAppReviewServiceSpy.considerReview).toHaveBeenCalledTimes(1);
-      expect(inAppReviewServiceSpy.considerReview).toHaveBeenCalledWith();
-    }));
 
-    it('calls considerReview even when puzzle mode skips history save', fakeAsync(() => {
+      inAppReviewServiceSpy.considerReview.calls.reset();
+      dictationServiceSpy.createVocabDictationHistory.calls.reset();
       defaultInput.dictation.options.practiceType = VocabPracticeType.Puzzle;
-      const params = { 'practiceCompletePageInput': defaultInput };
-      storageSpy.get.and.callFake((param) => params[param]);
-
       component.ionViewWillEnter();
       tick();
-
       expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
       expect(inAppReviewServiceSpy.considerReview).toHaveBeenCalledTimes(1);
     }));
   });
 
-  describe('showEditButton', () => {
+  describe('Edit button on Finished Practice', () => {
     function ownerFillInDictation(): Dictation {
       const dictation = TestData.fillInDictation();
       dictation.id = 999;
@@ -318,50 +348,69 @@ describe('PracticeCompletePage', () => {
       authServiceSpy.userProfile = { email: member1.emailAddress };
     });
 
-    it('returns true for owner FillIn saved dictation', () => {
-      component.dictation = ownerFillInDictation();
+    it('shows Edit for the authenticated owner of a saved FillIn dictation and opens Edit mode', () => {
+      const dictation = ownerFillInDictation();
+      component.dictation = dictation;
+
       expect(component.showEditButton()).toBeTrue();
+      component.editDictation();
+
+      expect(navigationServiceSpy.editDictation).toHaveBeenCalledOnceWith(dictation, EditDictationPageMode.Edit);
     });
 
-    it('returns false for non-owner', () => {
+    it('hides Edit for non-owners, logged-out saved dictations, missing user profile, non-FillIn sources, id 0, and missing creator', () => {
       component.dictation = ownerFillInDictation();
       authServiceSpy.userProfile = { email: 'other@gmail.com' };
       expect(component.showEditButton()).toBeFalse();
-    });
 
-    it('returns false when unauthenticated', () => {
-      component.dictation = ownerFillInDictation();
+      authServiceSpy.userProfile = { email: member1.emailAddress };
       authServiceSpy.isAuthenticated.and.returnValue(false);
       expect(component.showEditButton()).toBeFalse();
-    });
 
-    it('returns false for non-FillIn source', () => {
-      const dictation = TestData.generateDictation();
-      dictation.id = 999;
-      dictation.creator = member1;
-      component.dictation = dictation;
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      const generated = TestData.generateDictation();
+      generated.id = 999;
+      generated.creator = member1;
+      component.dictation = generated;
+      expect(component.showEditButton()).toBeFalse();
+
+      const instantGenerated = TestData.generateDictation();
+      instantGenerated.id = -1;
+      component.dictation = instantGenerated;
+      expect(component.showEditButton()).toBeFalse();
+
+      const zeroId = ownerFillInDictation();
+      zeroId.id = 0;
+      component.dictation = zeroId;
+      expect(component.showEditButton()).toBeFalse();
+
+      const noCreator = ownerFillInDictation();
+      noCreator.creator = undefined;
+      component.dictation = noCreator;
+      expect(component.showEditButton()).toBeFalse();
+
+      authServiceSpy.userProfile = undefined;
+      component.dictation = noCreator;
       expect(component.showEditButton()).toBeFalse();
     });
 
-    it('returns false when id <= 0', () => {
-      const dictation = ownerFillInDictation();
-      dictation.id = 0;
-      component.dictation = dictation;
-      expect(component.showEditButton()).toBeFalse();
-    });
+    it('shows Edit for an instant FillIn dictation logged out or logged in and opens Start mode', () => {
+      const instant = TestData.instantDictation();
+      instant.id = -1;
+      component.dictation = instant;
 
-    it('returns false when creator is undefined', () => {
-      const dictation = ownerFillInDictation();
-      dictation.creator = undefined;
-      component.dictation = dictation;
-      expect(component.showEditButton()).toBeFalse();
-    });
+      authServiceSpy.isAuthenticated.and.returnValue(false);
+      expect(component.showEditButton()).toBeTrue();
+      component.editDictation();
 
-    it('Edit tap calls navigationService.editDictation once', () => {
-      const dictation = ownerFillInDictation();
-      component.dictation = dictation;
-      component.navigationService.editDictation(dictation);
-      expect(navigationServiceSpy.editDictation).toHaveBeenCalledOnceWith(dictation);
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      expect(component.showEditButton()).toBeTrue();
+      component.editDictation();
+
+      expect(navigationServiceSpy.editDictation.calls.allArgs()).toEqual([
+        [instant, EditDictationPageMode.Start],
+        [instant, EditDictationPageMode.Start],
+      ]);
     });
   });
 

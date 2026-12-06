@@ -6,7 +6,6 @@ import {NavigationExtras, Router} from '@angular/router';
 import {SentenceHistory} from '../entity/sentence-history';
 import {Location} from '@angular/common';
 import {TranslateService} from '@ngx-translate/core';
-import {EditDictationPageMode} from '../pages/edit-dictation/edit-dictation-page-enum';
 import {PracticeCompletePageInput} from '../pages/practice-complete/practice-complete.page';
 import {StorageService} from './storage.service';
 import {DictationHelper} from './dictation/dictation-helper.service';
@@ -95,11 +94,7 @@ export class NavigationService {
   }
 
   retryDictation(dictation: Dictation) {
-    if (this.dictationService.isInstantDictation(dictation) && !this.dictationHelper.isGeneratedDictation(dictation)) {
-      this.editDictation(dictation, EditDictationPageMode.Start);
-    } else {
-      this.startDictation(dictation);
-    }
+    return this.startDictation(dictation);
   }
 
   openDictation(dictation: Dictation, toastMessage: string = null, showBackButton: boolean = false) {
