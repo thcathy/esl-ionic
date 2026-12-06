@@ -168,6 +168,14 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   get voiceMode() { return this.inputForm.get('voiceMode'); }
 
   get practiceType() { return VocabPracticeType; }
+
+  get displayedPracticeType(): VocabPracticeType {
+    return resolveVocabPracticeType(
+      this.wordPracticeType?.value,
+      this.type?.value === DictationType.Sentence,
+    );
+  }
+
   get pageMode() { return EditDictationPageMode; }
   get dictationType() { return DictationType; }
   get maxArticleLength() { return EditDictationPage.MAX_ARTICLE_LENGTH; }
@@ -244,9 +252,14 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   }
 
   startDictationNow() {
+    void this.speechService.ensureVoiceLoaded();
     this.persistOptions();
     const d = this.prepareDictation();
     this.navService.startDictation(d);
+  }
+
+  private practiceTypeToStart(): VocabPracticeType {
+    return this.displayedPracticeType;
   }
 
   private persistOptions() {
@@ -359,11 +372,34 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
 
   private wordStartOptions(): Dictations.Options {
     const options: Dictations.Options = {
-      practiceType: this.wordPracticeType.value,
+      practiceType: this.practiceTypeToStart(),
       voiceMode: this.voiceMode.value || UIOptionsService.voiceMode.online,
     };
-    this.practiceTypeSelector?.applyPaperPlayback(options);
+    this.applySelectedPlayback(options);
     return options;
+  }
+
+  private sentenceStartOptions(): Dictations.Options {
+    const practiceType = this.practiceTypeToStart();
+    const options: Dictations.Options = {
+      practiceType,
+      voiceMode: this.voiceMode.value || UIOptionsService.voiceMode.online,
+      speakPunctuation: this.articleDictationOptions?.speakPunctuation?.checked,
+    };
+    if (practiceType !== VocabPracticeType.Paper) {
+      options.caseSensitiveSentence = this.articleDictationOptions?.caseSensitive?.checked;
+      options.checkPunctuation = this.articleDictationOptions?.checkPunctuation?.checked;
+    }
+    this.applySelectedPlayback(options);
+    return options;
+  }
+
+  private applySelectedPlayback(options: Dictations.Options) {
+    if (!this.practiceTypeSelector) {
+      return;
+    }
+    this.practiceTypeSelector.selectedType = options.practiceType;
+    this.practiceTypeSelector.applyPaperPlayback(options);
   }
 
   prepareDictation(): Dictation {
@@ -389,12 +425,7 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
         title: new Date().toDateString(),
         suitableStudent: 'Any',
         source: Dictations.Source.FillIn,
-        options: {
-          voiceMode: this.voiceMode.value || UIOptionsService.voiceMode.online,
-          caseSensitiveSentence : this.articleDictationOptions.caseSensitive.checked,
-          checkPunctuation: this.articleDictationOptions.checkPunctuation.checked,
-          speakPunctuation: this.articleDictationOptions.speakPunctuation.checked,
-        },
+        options: this.sentenceStartOptions(),
       };
     }
   }

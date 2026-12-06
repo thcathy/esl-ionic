@@ -30,7 +30,7 @@ describe('MemberHomePage', () => {
   });
 
   describe('Start Review', () => {
-    it('uses the remembered practice type, or Spelling when nothing is remembered', fakeAsync(() => {
+    it('uses the remembered practice type, or Type the answer when nothing is remembered', fakeAsync(() => {
       const storage = TestBed.inject(StorageService) as jasmine.SpyObj<StorageService>;
       const dictation = { id: -1, vocabs: [{ word: 'apple' }] } as Dictation;
       spyOn(component.manageVocabHistoryService, 'generatePracticeFromAnsweredBefore').and.returnValue(dictation);

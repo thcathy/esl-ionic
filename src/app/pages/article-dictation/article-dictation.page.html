@@ -10,76 +10,152 @@
     (preloadCompleted)="onPreloadCompleted($event)">
   </app-dictation-preload>
   <div class="inner-content" [hidden]="showPreload">
-    <ion-card class="card practice-card">
-      <ion-card-header>
-        <ion-card-title>{{'Sentence'|translate}} {{ currentIndex + 1 }}/{{sentences?.length}}</ion-card-title>
-      </ion-card-header>
-
-      <ion-card-content>
-        <ion-grid>
-          <ion-row>
-            <ion-col>
-              <ion-button shape="round" class="speakButton" (click)="speak()"><fa-icon [icon]="['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
-            </ion-col>
-            <ion-col class="ion-text-right">
-              <ion-button fill="outline" shape="round" color="secondary" (click)="slower()">
-                <fa-icon [icon]="['fas', 'person-walking']"></fa-icon><span class="ion-hide-md-down">&nbsp;{{'Slower'|translate}}</span>
-              </ion-button>
-              <ion-button fill="outline" shape="round" color="secondary" (click)="faster()">
-                <fa-icon [icon]="['fas', 'person-running']"></fa-icon><span class="ion-hide-md-down">&nbsp;{{'Faster'|translate}}</span>
-              </ion-button>
-            </ion-col>
-          </ion-row>
-          @if (translate.currentLang != null && translate.currentLang !== 'en') {
-            <div>
-              <app-text-interpretation [text]="currentSentence" />
+    @if (marking) {
+      <ion-card class="card practice-card paper-mark-card">
+        <ion-card-header>
+          <ion-card-title>{{'Mark answers'|translate}}</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="paper-mark-list">
+            @for (sentence of sentences; track $index; let i = $index) {
+              <div class="paper-mark-row">
+                <div class="paper-mark-word" [class.is-marked]="marks[i] != null">{{ sentence }}</div>
+                <button type="button" class="paper-icon-btn"
+                  (click)="speakMarked(sentence)" [attr.aria-label]="'Listen'|translate">
+                  <fa-icon [icon]="['fas', 'headphones']"></fa-icon>
+                </button>
+                <button type="button" class="paper-icon-btn"
+                  [class.is-chosen]="marks[i] === true"
+                  [class.is-open]="marks[i] !== true"
+                  [attr.aria-pressed]="marks[i] === true"
+                  [attr.aria-label]="'Mark correct'|translate"
+                  (click)="setMark(i, true)">
+                  <fa-icon icon="check"></fa-icon>
+                </button>
+                <button type="button" class="paper-icon-btn"
+                  [class.is-wrong]="marks[i] === false"
+                  [class.is-open]="marks[i] !== false"
+                  [attr.aria-pressed]="marks[i] === false"
+                  [attr.aria-label]="'Mark wrong'|translate"
+                  (click)="setMark(i, false)">
+                  <fa-icon icon="times"></fa-icon>
+                </button>
+              </div>
+            }
+            <div class="paper-mark-row paper-mark-all">
+              <span></span>
+              <span></span>
+              <button type="button" class="paper-icon-btn"
+                (click)="markAll(true)" [attr.aria-label]="'Mark all correct'|translate">
+                <fa-icon icon="list-check"></fa-icon>
+              </button>
+              <button type="button" class="paper-icon-btn"
+                (click)="markAll(false)" [attr.aria-label]="'Mark all wrong'|translate">
+                <fa-icon icon="xmarks-lines"></fa-icon>
+              </button>
             </div>
-          }
-          <ion-row>
-            <ion-col>
-              <ion-item class="answerInput">
-                <div class="answer-container">
-                  <div class="answer-label">
-                    {{'Answer'|translate}}
-                    <span class="answer-hint">({{caseSensitiveText|translate}}, {{checkPunctuationText|translate}})</span>
-                  </div>
-                  @if (!isKeyboardActive) {
-                    <ion-input #answerInput [(ngModel)]="answer" type="text" inputmode="verbatim" maxlength="255"
-                      (keyup.enter)="submitAnswer()"
-                      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-                    </ion-input>
-                  }
-                  @if (isKeyboardActive) {
-                    <div class="answer-display">{{answer}}<span class="blinking-caret">|</span></div>
-                  }
-                </div>
-              </ion-item>
-            </ion-col>
-          </ion-row>
-          <div>
-            <ion-button fill="clear" size="large"
-              [class.grey-text]="!isKeyboardActive"
-              (click)="virtualKeyboard.changeKeyboardType()">
-              <fa-icon icon="keyboard"></fa-icon>
-            </ion-button>
-            <ion-button class="submitBtn ion-float-right" (click)="submitAnswer()">
-              <fa-icon icon="check"></fa-icon>&nbsp;{{'Submit'|translate}}
-            </ion-button>
+            <div class="paper-finish">
+              @if (!everyItemMarked) {
+                <span class="paper-finish-hint">{{'Tick every item to finish.'|translate}}</span>
+              }
+              <ion-button [disabled]="!everyItemMarked" (click)="finishMarking()">{{'Finish'|translate}}</ion-button>
+            </div>
           </div>
+        </ion-card-content>
+      </ion-card>
+    } @else {
+      <ion-card class="card practice-card">
+        <ion-card-header>
+          <ion-card-title>{{'Sentence'|translate}} {{ currentIndex + 1 }}/{{sentences?.length}}</ion-card-title>
+        </ion-card-header>
 
-        </ion-grid>
-      </ion-card-content>
-    </ion-card>
-    <sentence-histories
-      [histories]="histories"
-      [speakPunctuation]="!!dictation?.options?.speakPunctuation">
-    </sentence-histories>
+        <ion-card-content>
+          <ion-grid>
+            <ion-row>
+              <ion-col>
+                <ion-button shape="round" class="speakButton" [class.is-speaking]="paperMode && speaking" (click)="speak()"><fa-icon [icon]="paperMode && speaking ? ['fas', 'volume-high'] : ['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
+              </ion-col>
+              @if (!paperMode) {
+                <ion-col class="ion-text-right">
+                  <ion-button fill="outline" shape="round" color="secondary" (click)="slower()">
+                    <fa-icon [icon]="['fas', 'person-walking']"></fa-icon><span class="ion-hide-md-down">&nbsp;{{'Slower'|translate}}</span>
+                  </ion-button>
+                  <ion-button fill="outline" shape="round" color="secondary" (click)="faster()">
+                    <fa-icon [icon]="['fas', 'person-running']"></fa-icon><span class="ion-hide-md-down">&nbsp;{{'Faster'|translate}}</span>
+                  </ion-button>
+                </ion-col>
+              }
+            </ion-row>
+            @if (translate.currentLang != null && translate.currentLang !== 'en') {
+              <div>
+                <app-text-interpretation [text]="currentSentence" />
+              </div>
+            }
+            @if (!paperMode) {
+              <ion-row>
+                <ion-col>
+                  <ion-item class="answerInput">
+                    <div class="answer-container">
+                      <div class="answer-label">
+                        {{'Answer'|translate}}
+                        <span class="answer-hint">({{caseSensitiveText|translate}}, {{checkPunctuationText|translate}})</span>
+                      </div>
+                      @if (!isKeyboardActive) {
+                        <ion-input #answerInput [(ngModel)]="answer" type="text" inputmode="verbatim" maxlength="255"
+                          (keyup.enter)="submitAnswer()"
+                          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                        </ion-input>
+                      }
+                      @if (isKeyboardActive) {
+                        <div class="answer-display">{{answer}}<span class="blinking-caret">|</span></div>
+                      }
+                    </div>
+                  </ion-item>
+                </ion-col>
+              </ion-row>
+              <div>
+                <ion-button fill="clear" size="large"
+                  [class.grey-text]="!isKeyboardActive"
+                  (click)="openKeyboard()">
+                  <fa-icon icon="keyboard"></fa-icon>
+                </ion-button>
+                <ion-button class="submitBtn ion-float-right" (click)="submitAnswer()">
+                  <fa-icon icon="check"></fa-icon>&nbsp;{{'Submit'|translate}}
+                </ion-button>
+              </div>
+            }
+            @if (paperMode) {
+              <div class="paper-listen-actions">
+                <ion-button class="submitBtn ion-float-right" (click)="nextSentence()">{{'Next question'|translate}}</ion-button>
+              </div>
+            }
+          </ion-grid>
+          @if (paperMode) {
+            <app-vocab-practice-type-selector
+              class="practice-playback"
+              [playbackOnly]="true"
+              [selectedType]="vocabPracticeType.Paper"
+              [playbackSource]="dictation?.options"
+              (playbackChange)="onPracticePlaybackChange()">
+            </app-vocab-practice-type-selector>
+          }
+        </ion-card-content>
+      </ion-card>
+    }
+    @if (!paperMode) {
+      <sentence-histories
+        [histories]="histories"
+        [speakPunctuation]="!!dictation?.options?.speakPunctuation">
+      </sentence-histories>
+    }
   </div>
   <app-footer></app-footer>
 </ion-content>
 
-<ion-footer>
-  <virtual-keyboard #virtualKeyboard
-    (keyPress)="onKeyPress($event)"
-  (keyboardEvent)="onKeyboardEvent($event)"></virtual-keyboard>
-</ion-footer>
+@if (!paperMode) {
+  <ion-footer>
+    <virtual-keyboard #virtualKeyboard
+      (keyPress)="onKeyPress($event)"
+    (keyboardEvent)="onKeyboardEvent($event)"></virtual-keyboard>
+  </ion-footer>
+}

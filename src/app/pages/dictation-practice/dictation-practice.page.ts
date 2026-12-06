@@ -13,6 +13,14 @@ import {UIOptionsService} from '../../services/ui-options.service';
 import {DictationHelper} from '../../services/dictation/dictation-helper.service';
 import {NavigationService} from '../../services/navigation.service';
 import {InterpretationService} from '../../services/practice/interpretation.service';
+import {
+  everyItemMarked,
+  paperAutoPlayEnabled,
+  paperPauseMilliseconds,
+  paperRepeatCount,
+  paperSpeakRate,
+  Playback,
+} from '../../services/practice/playback';
 import {VocabPracticeService} from '../../services/practice/vocab-practice.service';
 import {SpeechService} from '../../services/speech.service';
 import {StorageService} from '../../services/storage.service';
@@ -42,11 +50,8 @@ export class DictationPracticePage {
   puzzleControls: PuzzleControls;
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
-  paperSpeaking = false;
   speak$ = new Subject<boolean>();
-  private paperPlaybackId = 0;
-  private paperPauseTimer: ReturnType<typeof setTimeout> | null = null;
-  private paperPauseResolve: ((continued: boolean) => void) | null = null;
+  private readonly playback = new Playback();
 
   constructor(
     public vocabPracticeService: VocabPracticeService,
@@ -64,11 +69,11 @@ export class DictationPracticePage {
   }
 
   ionViewWillLeave() {
-    this.stopPaperPlayback();
+    this.stopPlayback();
   }
 
   clearVariables() {
-    this.stopPaperPlayback();
+    this.stopPlayback();
     this.histories = [];
     this.dictation = null;
     this.vocabPractices = [];
@@ -125,32 +130,28 @@ export class DictationPracticePage {
     return this.dictation != null && this.practiceType !== VocabPracticeType.Paper;
   }
 
-  get allPaperMarked(): boolean {
-    return this.paperMarks.length > 0
-      && this.paperMarks.length === this.vocabPractices.length
-      && this.paperMarks.every(mark => mark !== null);
+  get speaking(): boolean {
+    return this.playback.speaking;
+  }
+
+  get everyItemMarked(): boolean {
+    return everyItemMarked(this.paperMarks, this.vocabPractices.length);
   }
 
   private get paperRepeat(): number {
-    const count = this.dictation?.options?.repeatCount;
-    return count === 2 || count === 3 ? count : 1;
+    return paperRepeatCount(this.dictation?.options);
   }
 
   private get paperRate(): number {
-    const rate = this.dictation?.options?.speakRate;
-    if (typeof rate !== 'number' || Number.isNaN(rate)) {
-      return 0.7;
-    }
-    return Math.min(1, Math.max(0.1, Math.round(rate * 10) / 10));
+    return paperSpeakRate(this.dictation?.options);
   }
 
   private get paperPauseMs(): number {
-    const seconds = this.dictation?.options?.pauseSeconds ?? 3;
-    return Math.min(10, Math.max(1, seconds)) * 1000;
+    return paperPauseMilliseconds(this.dictation?.options);
   }
 
   private get paperAutoPlay(): boolean {
-    return this.practiceType === VocabPracticeType.Paper && this.dictation?.options?.autoPlayNext === true;
+    return paperAutoPlayEnabled(this.practiceType, this.dictation?.options);
   }
 
   get puzzleCols(): number {
@@ -199,7 +200,7 @@ export class DictationPracticePage {
 
   speak() {
     if (this.practiceType === VocabPracticeType.Paper) {
-      this.stopPaperPlayback();
+      this.stopPlayback();
       void this.speakPaperQuestion(false);
       this.speak$.next(true);
       return;
@@ -220,7 +221,7 @@ export class DictationPracticePage {
   }
 
   onPaperNext() {
-    this.stopPaperPlayback();
+    this.stopPlayback();
     if (this.paperMarking) {
       return;
     }
@@ -247,7 +248,7 @@ export class DictationPracticePage {
   }
 
   finishPaper() {
-    if (!this.allPaperMarked) {
+    if (!this.everyItemMarked) {
       return;
     }
     this.histories = this.vocabPractices.map((question, index) => ({
@@ -303,52 +304,22 @@ export class DictationPracticePage {
     }
   }
 
-  private async speakPaperQuestion(fromQuestion: boolean): Promise<void> {
-    const run = ++this.paperPlaybackId;
-    this.paperSpeaking = true;
-    const spoken = await this.speakPaperRepeats(this.paperRepeat, run);
-    if (!spoken || !this.paperRunActive(run) || !fromQuestion || !this.paperAutoPlay) {
-      if (this.paperPlaybackId === run) {
-        this.paperSpeaking = false;
-      }
-      return;
-    }
-    const continued = await this.waitForPaperPause(run);
-    if (!(continued && this.paperRunActive(run) && this.paperAutoPlay)) {
-      if (this.paperPlaybackId === run) {
-        this.paperSpeaking = false;
-      }
-      return;
-    }
-    this.onPaperNext();
+  private speakPaperQuestion(fromQuestion: boolean): Promise<void> {
+    return this.playback.play({
+      fromQuestion,
+      repeat: this.paperRepeat,
+      pauseMs: () => this.paperPauseMs,
+      autoPlay: () => this.paperAutoPlay,
+      stillRunning: () => !this.paperMarking,
+      speak: () => this.speakPaperWord(),
+      onAutoNext: () => this.onPaperNext(),
+    });
   }
 
-  private paperRunActive(run: number): boolean {
-    return run === this.paperPlaybackId && !this.paperMarking;
-  }
-
-  private async speakPaperRepeats(remaining: number, run: number): Promise<boolean> {
-    if (!this.paperRunActive(run)) {
-      return false;
-    }
-    if (remaining <= 0) {
-      return true;
-    }
-    await this.speakPaperAndWait(this.questionIndex, run);
-    if (remaining === 1 || !this.paperRunActive(run)) {
-      return this.paperRunActive(run);
-    }
-    const continued = await this.waitForPaperPause(run);
-    if (!continued || !this.paperRunActive(run)) {
-      return false;
-    }
-    return this.speakPaperRepeats(remaining - 1, run);
-  }
-
-  private async speakPaperAndWait(index: number, run: number): Promise<unknown> {
-    const question = this.vocabPractices[index];
-    if (!question || !this.paperRunActive(run)) {
-      return;
+  private speakPaperWord(): Promise<unknown> {
+    const question = this.vocabPractices[this.questionIndex];
+    if (!question) {
+      return Promise.resolve();
     }
     return this.speechService.speakByVoiceMode(question.word, {
       speakPunctuation: this.dictation?.options?.speakPunctuation,
@@ -357,28 +328,8 @@ export class DictationPracticePage {
     });
   }
 
-  private waitForPaperPause(run: number): Promise<boolean> {
-    return new Promise(resolve => {
-      this.paperPauseResolve = resolve;
-      this.paperPauseTimer = setTimeout(() => {
-        this.paperPauseTimer = null;
-        this.paperPauseResolve = null;
-        resolve(this.paperPlaybackId === run);
-      }, this.paperPauseMs);
-    });
-  }
-
-  private stopPaperPlayback() {
-    this.paperPlaybackId++;
-    this.paperSpeaking = false;
-    if (this.paperPauseTimer != null) {
-      clearTimeout(this.paperPauseTimer);
-      this.paperPauseTimer = null;
-    }
-    const resolve = this.paperPauseResolve;
-    this.paperPauseResolve = null;
-    resolve?.(false);
-    this.speechService.stop();
+  private stopPlayback() {
+    this.playback.stop(() => this.speechService.stop());
   }
 
   private completePractice() {

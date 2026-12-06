@@ -143,11 +143,12 @@
     @if (showOptions) {
       <app-section-card class="dictation-section section-options" [headerTitle]="'Options'|translate" icon="sliders-h">
         <div class="section-body">
-          @if (showPracticeOptions && !dictationHelper.isSentenceDictation(dictation)) {
+          @if (showPracticeOptions) {
             <app-vocab-practice-type-selector
               class="start-type-selector"
+              [isSentenceDictation]="dictationHelper.isSentenceDictation(dictation)"
               [selectedType]="practiceType"
-              (selectedTypeChange)="practiceType = $event">
+              (selectedTypeChange)="onPracticeTypeChange($event)">
             </app-vocab-practice-type-selector>
           }
 
@@ -159,7 +160,10 @@
           }
 
           @if (showPracticeOptions && dictationHelper.isSentenceDictation(dictation)) {
-            <app-article-dictation-options #articleDictationOptions></app-article-dictation-options>
+            <app-article-dictation-options
+              #articleDictationOptions
+              [practiceType]="practiceType">
+            </app-article-dictation-options>
           }
 
           @if (showPracticeOptions && !dictationHelper.isSentenceDictation(dictation) && showStartButton) {

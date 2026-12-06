@@ -9,6 +9,7 @@ import {StorageService} from '../../services/storage.service';
 import {FFSAuthService} from '../../services/auth.service';
 import {DictationCardComponent} from '../../components/dictation-card/dictation-card';
 import {InAppReviewService} from '../../services/in-app-review.service';
+import {SpeechService} from '../../services/speech.service';
 
 @Component({
     selector: 'app-article-dictation-complete',
@@ -36,6 +37,7 @@ export class ArticleDictationCompletePage implements OnInit {
     public storage: StorageService,
     public authService: FFSAuthService,
     private inAppReview: InAppReviewService,
+    private speechService: SpeechService,
   ) { }
 
   ngOnInit() {}
@@ -82,19 +84,21 @@ export class ArticleDictationCompletePage implements OnInit {
   }
 
   async retryWithOptions() {
-    if (this.dictationService.isInstantDictation(this.dictation)) {
-      const updated = this.dictationCard?.prepareStartDictation(this.dictation) ?? this.dictation;
+    void this.speechService.ensureVoiceLoaded();
+    const start = (d: Dictation) => {
+      const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
       this.openDictation(updated);
+    };
+
+    if (this.dictationService.isInstantDictation(this.dictation)) {
+      start(this.dictation);
       return;
     }
 
     this.loader = await this.ionicComponentService.showLoading();
     this.dictationService.getById(this.dictation.id)
       .subscribe(
-        d => {
-          const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
-          this.openDictation(updated);
-        },
+        d => start(d),
         e => this.showCannotGetDictation(e)
       );
   }

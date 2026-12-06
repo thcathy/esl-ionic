@@ -1,5 +1,5 @@
 import {animate, state, style, transition, trigger} from '@angular/animations';
-import {Component, Input, OnInit, ViewChild} from '@angular/core';
+import {Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild} from '@angular/core';
 import {AlertController, ModalController, ToastController} from '@ionic/angular';
 import {TranslateService} from '@ngx-translate/core';
 import {Dictation, Dictations} from '../../entity/dictation';
@@ -34,7 +34,7 @@ import {VocabPracticeTypeSelectorComponent} from '../vocab-practice-type-selecto
     ],
     standalone: false
 })
-export class DictationCardComponent implements OnInit {
+export class DictationCardComponent implements OnChanges, OnInit {
   @Input() dictation: Dictation;
   @Input() showPracticeOptions = false;
   @Input() edit = false;
@@ -49,6 +49,9 @@ export class DictationCardComponent implements OnInit {
   recommendState = 'normal';
   practiceType: VocabPracticeType = VocabPracticeType.Spell;
   selectedVoiceMode = UIOptionsService.voiceMode.online;
+  private rememberedPracticeType: unknown;
+  private practiceTypeReady = false;
+  private practiceMethodChosen = false;
   constructor(public navService: NavigationService,
               public dictationHelper: DictationHelper,
               public manageVocabHistoryService: ManageVocabHistoryService,
@@ -63,7 +66,21 @@ export class DictationCardComponent implements OnInit {
               private readonly shareService: ShareService) {}
 
   get sourceType() { return Dictations.Source; }
+  get vocabPracticeType() { return VocabPracticeType; }
   get memberVocabularies() { return (this.dictation?.vocabs ?? []).map(v => v.word).map(w => this.manageVocabHistoryService.findMemberVocabulary(w)); }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const change = changes['dictation'];
+    if (!change) {
+      return;
+    }
+    if (change.previousValue != null && change.previousValue.id !== change.currentValue?.id) {
+      this.practiceMethodChosen = false;
+    }
+    if (this.practiceTypeReady) {
+      this.applyPracticeType();
+    }
+  }
 
   async ngOnInit() {
     const [savedVoiceMode, savedPracticeType] = await Promise.all([
@@ -71,8 +88,24 @@ export class DictationCardComponent implements OnInit {
       this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType),
     ]);
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
+    this.rememberedPracticeType = savedPracticeType;
+    this.practiceTypeReady = true;
+    this.applyPracticeType();
+  }
+
+  onPracticeTypeChange(type: VocabPracticeType) {
+    this.practiceType = type;
+    this.rememberedPracticeType = type;
+    this.practiceMethodChosen = true;
+  }
+
+  private applyPracticeType() {
+    if (!this.dictation) {
+      return;
+    }
     this.practiceType = resolveVocabPracticeType(
-      this.dictation?.options?.practiceType || savedPracticeType
+      this.dictation.options?.practiceType || this.rememberedPracticeType,
+      this.dictationHelper.isSentenceDictation(this.dictation),
     );
   }
 
@@ -195,9 +228,17 @@ export class DictationCardComponent implements OnInit {
   }
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
-    const resolvedType = resolveVocabPracticeType(practiceType ?? this.practiceType);
+    const isSentenceDictation = this.dictationHelper.isSentenceDictation(dictation);
+    const chosenType = practiceType ?? this.practiceType;
+    const resolvedType = resolveVocabPracticeType(chosenType, isSentenceDictation);
+    const rememberedOrChosenPuzzle = resolveVocabPracticeType(this.rememberedPracticeType) === VocabPracticeType.Puzzle
+      || resolveVocabPracticeType(chosenType) === VocabPracticeType.Puzzle;
+    const keepRememberedPuzzle = isSentenceDictation
+      && !this.practiceMethodChosen
+      && rememberedOrChosenPuzzle
+      && resolvedType === VocabPracticeType.Spell;
     this.practiceType = resolvedType;
-    this.persistStartOptions(resolvedType);
+    this.persistStartOptions(resolvedType, keepRememberedPuzzle);
 
     dictation.options = {
       ...(dictation.options || {}),
@@ -205,19 +246,27 @@ export class DictationCardComponent implements OnInit {
       voiceMode: this.selectedVoiceMode,
     };
 
-    if (this.dictationHelper.isSentenceDictation(dictation) && this.articleDictationOptions) {
-      dictation.options.caseSensitiveSentence = this.articleDictationOptions.caseSensitive.checked;
-      dictation.options.checkPunctuation = this.articleDictationOptions.checkPunctuation.checked;
-      dictation.options.speakPunctuation = this.articleDictationOptions.speakPunctuation.checked;
-    } else if (!this.dictationHelper.isSentenceDictation(dictation)) {
-      this.practiceTypeSelector?.applyPaperPlayback(dictation.options);
+    if (isSentenceDictation && this.articleDictationOptions) {
+      if (resolvedType !== VocabPracticeType.Paper && this.articleDictationOptions.caseSensitive) {
+        dictation.options.caseSensitiveSentence = this.articleDictationOptions.caseSensitive.checked;
+      }
+      if (resolvedType !== VocabPracticeType.Paper && this.articleDictationOptions.checkPunctuation) {
+        dictation.options.checkPunctuation = this.articleDictationOptions.checkPunctuation.checked;
+      }
+      if (this.articleDictationOptions.speakPunctuation) {
+        dictation.options.speakPunctuation = this.articleDictationOptions.speakPunctuation.checked;
+      }
+    }
+    if (this.practiceTypeSelector) {
+      this.practiceTypeSelector.selectedType = resolvedType;
+      this.practiceTypeSelector.applyPaperPlayback(dictation.options);
     }
     return dictation;
   }
 
-  private persistStartOptions(practiceType?: VocabPracticeType) {
+  private persistStartOptions(practiceType: VocabPracticeType, keepRememberedPuzzle: boolean) {
     this.uiOptionsService.saveOption(UIOptionsService.keys.ttsVoiceMode, this.selectedVoiceMode);
-    if (practiceType) {
+    if (practiceType && !keepRememberedPuzzle) {
       this.uiOptionsService.saveOption(UIOptionsService.keys.vocabPracticeType, practiceType);
     }
   }

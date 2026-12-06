@@ -5,6 +5,7 @@ import {ArticleDictationOptionsComponent} from './article-dictation-options.comp
 import {SharedTestModule} from "../../../testing/shared-test.module";
 import {StorageSpy} from "../../../testing/mocks-ionic";
 import {UIOptionsService} from "../../services/ui-options.service";
+import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {importProvidersFrom} from "@angular/core";
 
 describe('ArticleDictationOptionsComponent', () => {
@@ -31,14 +32,34 @@ describe('ArticleDictationOptionsComponent', () => {
     fixture.detectChanges();
   }));
 
-  it('init will get options from storage', fakeAsync(() => {
-    expect(storageSpy.get).toHaveBeenCalledTimes(3);
-  }));
+  describe('remembered answer options', () => {
+    it('loads the saved options when the list opens', fakeAsync(() => {
+      expect(storageSpy.get).toHaveBeenCalledTimes(3);
+    }));
 
-  it('option change will call storage.set', fakeAsync(() => {
-    component.optionChanged({
-      'detail': {'checked': true}
-    }, component.caseSensitiveKey);
-    expect(storageSpy.set).toHaveBeenCalledTimes(1);
-  }));
+    it('saves a changed option', fakeAsync(() => {
+      component.optionChanged({
+        'detail': {'checked': true}
+      }, component.caseSensitiveKey);
+      expect(storageSpy.set).toHaveBeenCalledTimes(1);
+    }));
+  });
+
+  describe('Write on paper hides the answer checks', () => {
+    it('hides case and punctuation and keeps speak punctuation', () => {
+      const typing = fixture.nativeElement.textContent;
+      expect(typing).toContain('Case Sensitive');
+      expect(typing).toContain('Check Punctuation');
+
+      const paperFixture = TestBed.createComponent(ArticleDictationOptionsComponent);
+      paperFixture.componentInstance.practiceType = VocabPracticeType.Paper;
+      paperFixture.detectChanges();
+
+      const paper = paperFixture.nativeElement.textContent;
+      expect(paper).not.toContain('Case Sensitive');
+      expect(paper).not.toContain('Check Punctuation');
+      expect(paperFixture.nativeElement.querySelectorAll('ion-item').length).toBe(1);
+      expect(paper).toContain('Speak Punctuation');
+    });
+  });
 });
