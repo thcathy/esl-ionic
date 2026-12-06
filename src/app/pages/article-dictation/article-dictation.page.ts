@@ -8,7 +8,6 @@ import {Dictation} from '../../entity/dictation';
 import {SentenceHistory} from '../../entity/sentence-history';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {ArticleDictationService} from '../../services/dictation/article-dictation.service';
-import {DictationHelper} from '../../services/dictation/dictation-helper.service';
 import {
   everyPaperItemMarked,
   paperAutoPlayEnabled,
@@ -100,7 +99,6 @@ export class ArticleDictationPage {
     public storage: StorageService,
     public navigationService: NavigationService,
     protected translate: TranslateService,
-    private dictationHelper: DictationHelper,
     private interpretationService: InterpretationService,
     private log: NGXLogger,
     private analytics: AnalyticsService,
@@ -131,8 +129,7 @@ export class ArticleDictationPage {
   async init() {
     this.dictation = await this.storage.get(NavigationService.storageKeys.dictation);
     this.voiceMode = await this.speechService.getVoiceMode();
-    const retrySentences = this.dictationHelper.sentencesToPractice(this.dictation);
-    this.sentences = retrySentences ?? this.articleDictationService.divideToSentences(
+    this.sentences = this.articleDictationService.divideToSentences(
       this.dictation.article,
       this.articleDictationService.sentenceLengthOptionsToValue(this.dictation.sentenceLength)
     );

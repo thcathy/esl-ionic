@@ -180,26 +180,5 @@ describe('ArticleDictationPage', () => {
       expect(histories[0].isCorrect.length).toBeGreaterThan(0);
     });
 
-    it('practices the exact wrong sentences from this run instead of dividing the article again', fakeAsync(() => {
-      const wrong = 'I walk to school every single morning now.';
-      (component.storage.get as jasmine.Spy).and.resolveTo({
-        article: `${wrong} She runs fast today.`,
-        sentenceLength: 'Short',
-        options: {
-          retryWrongWord: true,
-          sentenceHistories: [
-            { question: wrong, answer: '', questionSegments: ['I'], isCorrect: [false] },
-            { question: 'She runs.', answer: 'She runs.', questionSegments: ['She'], isCorrect: [true] },
-          ],
-        },
-      });
-      spyOn(component.speechService, 'getVoiceMode').and.resolveTo('local');
-      component.preload = jasmine.createSpyObj('preload', ['start', 'completeCategory', 'recordVoice', 'recordInterpretation']);
-
-      component.init();
-      tick();
-
-      expect(component.sentences).toEqual([wrong]);
-    }));
   });
 });

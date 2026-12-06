@@ -42,12 +42,7 @@
 
         <div dictationOptionActions class="complete-retry-actions">
           <div class="start-button-row">
-            <ion-button (click)="retryWithOptions(false)"><fa-icon [icon]="['fas', 'redo']"></fa-icon>&nbsp;{{'Retry'|translate}}</ion-button>
-            @if (showRetryIncorrect()) {
-              <ion-button (click)="retryWithOptions(true)">
-                <fa-icon [icon]="['fas', 'clock-rotate-left']"></fa-icon>&nbsp;{{'Retry Incorrect'|translate}}
-              </ion-button>
-            }
+            <ion-button (click)="retryWithOptions()"><fa-icon [icon]="['fas', 'redo']"></fa-icon>&nbsp;{{'Retry'|translate}}</ion-button>
           </div>
         </div>
       </app-dictation-card>

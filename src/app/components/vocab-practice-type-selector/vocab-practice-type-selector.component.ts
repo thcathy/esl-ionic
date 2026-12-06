@@ -46,10 +46,6 @@ export class VocabPracticeTypeSelectorComponent implements OnChanges, OnInit, Af
     return this.speed.toFixed(1);
   }
 
-  get hidePuzzle(): boolean {
-    return this.isSentenceDictation;
-  }
-
   get practiceType() { return VocabPracticeType; }
 
   ngOnChanges() {

@@ -1,6 +1,5 @@
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {ComponentFixture, fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
-import {of} from 'rxjs';
 
 import {ArticleDictationCompletePage} from './article-dictation-complete.page';
 import {SharedTestModule} from '../../../testing/shared-test.module';
@@ -155,69 +154,6 @@ describe('ArticleDictationCompletePage', () => {
     it('returns false when creator is undefined', () => {
       component.dictation = { ...ownerFillInDictation(), creator: undefined };
       expect(component.showEditButton()).toBeFalse();
-    });
-
-    describe('Retry Incorrect', () => {
-      const wrong = 'I walk to school every single morning now.';
-
-      function savedDictation(): Dictation {
-        return {
-          ...dictation1,
-          id: 12,
-          sentenceLength: 'Long',
-          article: `${wrong} She runs fast today.`,
-        };
-      }
-
-      beforeEach(() => {
-        dictationServiceSpy.getById = jasmine.createSpy('getById').and.returnValue(of(savedDictation()));
-        dictationServiceSpy.isInstantDictation.and.callFake((dictation: Dictation) => dictation.id < 0);
-        if (!jasmine.isSpy(component.ionicComponentService.showLoading)) {
-          spyOn(component.ionicComponentService, 'showLoading').and.resolveTo({ dismiss() {} } as never);
-        }
-        component.dictationCard = { prepareStartDictation: (dictation: Dictation) => dictation } as never;
-      });
-
-      it('is offered for a saved list with a wrong sentence, and hidden for an instant list or a perfect run', () => {
-        component.dictation = savedDictation();
-        component.histories = [
-          { question: wrong, answer: '', questionSegments: ['I'], isCorrect: [false] },
-        ];
-        expect(component.showRetryIncorrect()).toBeTrue();
-
-        component.histories = [
-          { question: 'She runs.', answer: 'She runs.', questionSegments: ['She'], isCorrect: [true] },
-        ];
-        expect(component.showRetryIncorrect()).toBeFalse();
-
-        component.dictation = { ...savedDictation(), id: -1 };
-        component.histories = [
-          { question: wrong, answer: '', questionSegments: ['I'], isCorrect: [false] },
-        ];
-        expect(component.showRetryIncorrect()).toBeFalse();
-      });
-
-      it('retries the saved list and this run’s wrong sentences without making a new list', fakeAsync(() => {
-        component.dictation = savedDictation();
-        component.histories = [
-          { question: wrong, answer: '', questionSegments: ['I'], isCorrect: [false] },
-          { question: 'She runs.', answer: 'She runs.', questionSegments: ['She'], isCorrect: [true] },
-        ];
-
-        component.retryWithOptions(true);
-        tick();
-
-        expect(dictationServiceSpy.getById).toHaveBeenCalledOnceWith(12);
-        const started = navigationServiceSpy.retryDictation.calls.mostRecent().args[0] as Dictation;
-        expect(started.id).toBe(12);
-        expect(started.sentenceLength).toBe('Long');
-        expect(started.article).toBe(savedDictation().article);
-        expect(started.options.retryWrongWord).toBeTrue();
-        expect(started.options.sentenceHistories.map(history => history.question)).toEqual([
-          wrong,
-          'She runs.',
-        ]);
-      }));
     });
 
     it('Edit tap calls navigationService.editDictation once', () => {

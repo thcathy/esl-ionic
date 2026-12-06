@@ -81,22 +81,10 @@ export class ArticleDictationCompletePage implements OnInit {
     return this.translate.instant(this.recommended ? 'Recommended' : 'Recommend');
   }
 
-  showRetryIncorrect(): boolean {
-    if (!this.dictation || this.dictationService.isInstantDictation(this.dictation)) {
-      return false;
-    }
-    return (this.histories ?? []).some(history => (history.isCorrect ?? []).some(part => !part));
-  }
-
-  async retryWithOptions(retryIncorrect = false) {
+  async retryWithOptions() {
     const start = (d: Dictation) => {
       const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
       updated.sentenceLength = d.sentenceLength ?? this.dictation.sentenceLength;
-      updated.options = {
-        ...updated.options,
-        retryWrongWord: retryIncorrect,
-        sentenceHistories: retryIncorrect ? (this.histories ?? []) : [],
-      };
       this.openDictation(updated);
     };
 

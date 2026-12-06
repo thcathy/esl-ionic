@@ -11,7 +11,7 @@
       </span>
     </span>
   </label>
-  @if (!hidePuzzle) {
+  @if (!isSentenceDictation) {
     <label class="practice-type-option" [class.selected]="selectedType === practiceType.Puzzle">
       <span class="practice-type-line">
         <input #typeRadio type="radio" [name]="radioName" [value]="practiceType.Puzzle"

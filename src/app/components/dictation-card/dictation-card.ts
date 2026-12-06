@@ -3,7 +3,7 @@ import {Component, Input, OnInit, ViewChild} from '@angular/core';
 import {AlertController, ModalController, ToastController} from '@ionic/angular';
 import {TranslateService} from '@ngx-translate/core';
 import {Dictation, Dictations} from '../../entity/dictation';
-import {practiceTypeForSentenceList, resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {DictationHelper} from '../../services/dictation/dictation-helper.service';
 import {MemberDictationService} from '../../services/dictation/member-dictation.service';
 import {ManageVocabHistoryService} from '../../services/member/manage-vocab-history.service';
@@ -72,18 +72,14 @@ export class DictationCardComponent implements OnInit {
       this.uiOptionsService.loadOption(UIOptionsService.keys.vocabPracticeType),
     ]);
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
-    const resolvedType = resolveVocabPracticeType(
-      this.dictation?.options?.practiceType || savedPracticeType
+    this.practiceType = resolveVocabPracticeType(
+      this.dictation?.options?.practiceType || savedPracticeType,
+      this.dictationHelper.isSentenceDictation(this.dictation),
     );
-    this.practiceType = this.dictationHelper.isSentenceDictation(this.dictation)
-      ? practiceTypeForSentenceList(resolvedType)
-      : resolvedType;
   }
 
   onPracticeTypeChange(type: VocabPracticeType) {
-    this.practiceType = this.dictationHelper.isSentenceDictation(this.dictation)
-      ? practiceTypeForSentenceList(type)
-      : resolveVocabPracticeType(type);
+    this.practiceType = type;
   }
 
   highlightRecommend() {
@@ -206,9 +202,10 @@ export class DictationCardComponent implements OnInit {
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
     const isSentenceDictation = this.dictationHelper.isSentenceDictation(dictation);
-    const resolvedType = isSentenceDictation
-      ? practiceTypeForSentenceList(practiceType ?? this.practiceType)
-      : resolveVocabPracticeType(practiceType ?? this.practiceType);
+    const resolvedType = resolveVocabPracticeType(
+      practiceType ?? this.practiceType,
+      isSentenceDictation,
+    );
     this.practiceType = resolvedType;
     this.persistStartOptions(resolvedType);
 

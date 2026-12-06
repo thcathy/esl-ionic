@@ -13,7 +13,7 @@ import {TranslateService} from '@ngx-translate/core';
 import {Observable} from 'rxjs';
 import {Dictation, Dictations, SentenceLengthOptions, SuitableStudentOptions} from '../../entity/dictation';
 import {Vocab} from '../../entity/vocab';
-import {practiceTypeForSentenceList, resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {resolveVocabPracticeType, VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {CanComponentDeactivate} from '../../guards/can-deactivate.guard';
 import {FFSAuthService} from '../../services/auth.service';
 import {ArticleDictationService} from '../../services/dictation/article-dictation.service';
@@ -170,7 +170,10 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   get practiceType() { return VocabPracticeType; }
 
   get sentenceListPracticeType(): VocabPracticeType {
-    return practiceTypeForSentenceList(this.wordPracticeType?.value);
+    return resolveVocabPracticeType(
+      this.wordPracticeType?.value,
+      this.type?.value === DictationType.Sentence,
+    );
   }
   get pageMode() { return EditDictationPageMode; }
   get dictationType() { return DictationType; }
@@ -254,10 +257,10 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   }
 
   private practiceTypeToStart(): VocabPracticeType {
-    const selected = resolveVocabPracticeType(this.wordPracticeType.value);
-    return this.type.value === DictationType.Sentence
-      ? practiceTypeForSentenceList(selected)
-      : selected;
+    return resolveVocabPracticeType(
+      this.wordPracticeType.value,
+      this.type.value === DictationType.Sentence,
+    );
   }
 
   private persistOptions() {
