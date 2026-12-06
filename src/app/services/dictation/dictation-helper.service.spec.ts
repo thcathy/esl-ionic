@@ -1,7 +1,8 @@
 import {Dictation, Dictations} from '../../entity/dictation';
 import {Vocab} from '../../entity/vocab';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
-import {TestData} from '../../../testing/test-data';
+import {EditDictationPageMode} from '../../pages/edit-dictation/edit-dictation-page-enum';
+import {member1, TestData} from '../../../testing/test-data';
 import {DictationHelper} from './dictation-helper.service';
 
 describe('DictationHelper', () => {
@@ -178,6 +179,30 @@ describe('DictationHelper', () => {
       expect(copied.sentenceLength).toEqual('Long');
       expect(copied.description).toEqual('Sentence description');
       expect(copied.suitableStudent).toEqual('SeniorPrimary');
+    });
+  });
+
+  describe('Editing a dictation from Finished Practice', () => {
+    it('opens Start mode for instant FillIn dictations regardless of login and Edit mode for saved owners', () => {
+      const instant = { ...TestData.instantDictation(), id: -1 };
+      expect(service.editModeForDictation(instant, false)).toBe(EditDictationPageMode.Start);
+      expect(service.editModeForDictation(instant, true, member1.emailAddress)).toBe(EditDictationPageMode.Start);
+
+      const saved = { ...TestData.fillInDictation(), id: 99, creator: member1 };
+      expect(service.editModeForDictation(saved, true, member1.emailAddress)).toBe(EditDictationPageMode.Edit);
+    });
+
+    it('hides Edit for non-owners, missing user email, id 0, non-FillIn sources, and null dictation', () => {
+      const saved = { ...TestData.fillInDictation(), id: 99, creator: member1 };
+      expect(service.editModeForDictation(saved, true, 'other@gmail.com')).toBeNull();
+      expect(service.editModeForDictation(saved, false, member1.emailAddress)).toBeNull();
+      expect(service.editModeForDictation({ ...saved, id: 0 }, true, member1.emailAddress)).toBeNull();
+      expect(service.editModeForDictation({ ...saved, creator: undefined }, true, undefined)).toBeNull();
+      expect(service.editModeForDictation({ ...saved, creator: undefined }, true, member1.emailAddress)).toBeNull();
+      expect(service.editModeForDictation({ ...TestData.generateDictation(), id: -1 }, false)).toBeNull();
+      expect(service.editModeForDictation({ ...TestData.generateDictation(), id: 99, creator: member1 }, true, member1.emailAddress)).toBeNull();
+      expect(service.editModeForDictation({ ...TestData.selectDictation(), id: 99, creator: member1 }, true, member1.emailAddress)).toBeNull();
+      expect(service.editModeForDictation(null, true, member1.emailAddress)).toBeNull();
     });
   });
 

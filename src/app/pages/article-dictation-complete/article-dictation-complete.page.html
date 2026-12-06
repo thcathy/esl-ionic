@@ -19,7 +19,6 @@
         #dictationCard
         [dictation]="dictation"
         [showContent]="false"
-        [showPracticeOptions]="!dictationService.isInstantDictation(dictation)"
         [showStartButton]="false">
 
         <div dictationInfoActions class="complete-info-actions">
@@ -34,7 +33,7 @@
             </ion-button>
           }
           @if (showEditButton()) {
-            <ion-button color="secondary" (click)="navigationService.editDictation(dictation)">
+            <ion-button color="secondary" (click)="editDictation()">
               <fa-icon [icon]="['fas', 'edit']"></fa-icon>&nbsp;{{'Edit'|translate}}
             </ion-button>
           }

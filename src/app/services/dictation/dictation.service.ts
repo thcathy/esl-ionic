@@ -109,7 +109,7 @@ export class DictationService {
   }
 
   isInstantDictation(dictation: Dictation): boolean {
-    return dictation.id < 0;
+    return this.dictationHelper.isInstantDictation(dictation);
   }
 
   isSentenceDictation(dictation: Dictation): boolean {

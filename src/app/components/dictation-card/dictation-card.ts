@@ -36,7 +36,6 @@ import {VocabPracticeTypeSelectorComponent} from '../vocab-practice-type-selecto
 })
 export class DictationCardComponent implements OnChanges, OnInit {
   @Input() dictation: Dictation;
-  @Input() showPracticeOptions = false;
   @Input() edit = false;
   @Input() showContent = true;
   @Input() showStartButton = true;

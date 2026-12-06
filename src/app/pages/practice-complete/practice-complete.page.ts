@@ -14,6 +14,8 @@ import {DictationHelper} from '../../services/dictation/dictation-helper.service
 import {StorageService} from '../../services/storage.service';
 import {DictationCardComponent} from '../../components/dictation-card/dictation-card';
 import {InAppReviewService} from '../../services/in-app-review.service';
+import {SpeechService} from '../../services/speech.service';
+import {EditDictationPageMode} from '../edit-dictation/edit-dictation-page-enum';
 
 @Component({
     selector: 'app-practice-complete',
@@ -45,6 +47,7 @@ export class PracticeCompletePage implements OnInit {
     public manageVocabHistoryService: ManageVocabHistoryService,
     private log: NGXLogger,
     private inAppReview: InAppReviewService,
+    private speechService: SpeechService,
   ) { }
 
   ngOnInit() {}
@@ -107,11 +110,23 @@ export class PracticeCompletePage implements OnInit {
   }
 
   showEditButton(): boolean {
-    return !!this.dictation
-      && this.authService.isAuthenticated()
-      && this.dictation.source === Dictations.Source.FillIn
-      && this.dictation.id > 0
-      && this.dictation.creator?.emailAddress === this.authService.userProfile?.email;
+    return this.editMode() !== null;
+  }
+
+  editDictation() {
+    const mode = this.editMode();
+    if (!mode) {
+      return;
+    }
+    void this.navigationService.editDictation(this.dictation, mode);
+  }
+
+  private editMode(): EditDictationPageMode | null {
+    return this.dictationHelper.editModeForDictation(
+      this.dictation,
+      this.authService.isAuthenticated(),
+      this.authService.userProfile?.email,
+    );
   }
 
   recommendBtnText(): string {
@@ -119,6 +134,7 @@ export class PracticeCompletePage implements OnInit {
   }
 
   retryWithOptions(retryWrongWord: boolean) {
+    void this.speechService.ensureVoiceLoaded();
     const selectedType = this.dictationCard?.getSelectedPracticeType() ?? this.practiceType;
     if (this.dictationHelper.isGeneratedDictation(this.dictation) || this.dictationHelper.isInstantDictation(this.dictation)) {
       const updatedDictation = this.dictationCard?.prepareStartDictation(this.dictation, selectedType) ?? this.dictation;
@@ -143,7 +159,7 @@ export class PracticeCompletePage implements OnInit {
       retryWrongWord: retryWrongWord,
       vocabPracticeHistories: retryWrongWord ? this.histories : [],
     };
-    this.navigationService.retryDictation(d);
+    void this.navigationService.retryDictation(d);
   }
 
   showCannotGetDictation(error) {

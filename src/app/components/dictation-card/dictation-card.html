@@ -143,30 +143,26 @@
     @if (showOptions) {
       <app-section-card class="dictation-section section-options" [headerTitle]="'Options'|translate" icon="sliders-h">
         <div class="section-body">
-          @if (showPracticeOptions) {
-            <app-vocab-practice-type-selector
-              class="start-type-selector"
-              [isSentenceDictation]="dictationHelper.isSentenceDictation(dictation)"
-              [selectedType]="practiceType"
-              (selectedTypeChange)="onPracticeTypeChange($event)">
-            </app-vocab-practice-type-selector>
-          }
+          <app-vocab-practice-type-selector
+            class="start-type-selector"
+            [isSentenceDictation]="dictationHelper.isSentenceDictation(dictation)"
+            [selectedType]="practiceType"
+            (selectedTypeChange)="onPracticeTypeChange($event)">
+          </app-vocab-practice-type-selector>
 
-          @if (showPracticeOptions) {
-            <app-voice-mode-selector
-              [selectedMode]="selectedVoiceMode"
-              (selectedModeChange)="onVoiceModeChange($event)">
-            </app-voice-mode-selector>
-          }
+          <app-voice-mode-selector
+            [selectedMode]="selectedVoiceMode"
+            (selectedModeChange)="onVoiceModeChange($event)">
+          </app-voice-mode-selector>
 
-          @if (showPracticeOptions && dictationHelper.isSentenceDictation(dictation)) {
+          @if (dictationHelper.isSentenceDictation(dictation)) {
             <app-article-dictation-options
               #articleDictationOptions
               [practiceType]="practiceType">
             </app-article-dictation-options>
           }
 
-          @if (showPracticeOptions && !dictationHelper.isSentenceDictation(dictation) && showStartButton) {
+          @if (showStartButton && !dictationHelper.isSentenceDictation(dictation)) {
             <div class="start-button-row">
               <ion-button class="action-button start-button" (click)="startVocabDictation(practiceType)">
                 <fa-icon [icon]="['fas', 'play']"></fa-icon>&nbsp;{{'Start'|translate}}
@@ -174,7 +170,7 @@
             </div>
           }
 
-          @if (showStartButton && showPracticeOptions && dictationHelper.isSentenceDictation(dictation)) {
+          @if (showStartButton && dictationHelper.isSentenceDictation(dictation)) {
             <div class="start-button-row">
               <ion-button class="action-button start-button" (click)="startArticleDictation()">
                 <fa-icon [icon]="['fas', 'play']"></fa-icon>&nbsp;{{'Start'|translate}}
