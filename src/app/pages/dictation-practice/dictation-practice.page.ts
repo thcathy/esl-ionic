@@ -14,13 +14,13 @@ import {DictationHelper} from '../../services/dictation/dictation-helper.service
 import {NavigationService} from '../../services/navigation.service';
 import {InterpretationService} from '../../services/practice/interpretation.service';
 import {
-  everyPaperItemMarked,
+  everyItemMarked,
   paperAutoPlayEnabled,
   paperPauseMilliseconds,
   paperRepeatCount,
   paperSpeakRate,
-  PaperPlayback,
-} from '../../services/practice/paper-playback';
+  Playback,
+} from '../../services/practice/playback';
 import {VocabPracticeService} from '../../services/practice/vocab-practice.service';
 import {SpeechService} from '../../services/speech.service';
 import {StorageService} from '../../services/storage.service';
@@ -51,7 +51,7 @@ export class DictationPracticePage {
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
   speak$ = new Subject<boolean>();
-  private readonly paperRun = new PaperPlayback();
+  private readonly playback = new Playback();
 
   constructor(
     public vocabPracticeService: VocabPracticeService,
@@ -69,11 +69,11 @@ export class DictationPracticePage {
   }
 
   ionViewWillLeave() {
-    this.stopPaperPlayback();
+    this.stopPlayback();
   }
 
   clearVariables() {
-    this.stopPaperPlayback();
+    this.stopPlayback();
     this.histories = [];
     this.dictation = null;
     this.vocabPractices = [];
@@ -130,12 +130,12 @@ export class DictationPracticePage {
     return this.dictation != null && this.practiceType !== VocabPracticeType.Paper;
   }
 
-  get paperSpeaking(): boolean {
-    return this.paperRun.speaking;
+  get speaking(): boolean {
+    return this.playback.speaking;
   }
 
-  get allPaperMarked(): boolean {
-    return everyPaperItemMarked(this.paperMarks, this.vocabPractices.length);
+  get everyItemMarked(): boolean {
+    return everyItemMarked(this.paperMarks, this.vocabPractices.length);
   }
 
   private get paperRepeat(): number {
@@ -151,7 +151,7 @@ export class DictationPracticePage {
   }
 
   private get paperAutoPlay(): boolean {
-    return paperAutoPlayEnabled(this.practiceType === VocabPracticeType.Paper, this.dictation?.options);
+    return paperAutoPlayEnabled(this.practiceType, this.dictation?.options);
   }
 
   get puzzleCols(): number {
@@ -200,7 +200,7 @@ export class DictationPracticePage {
 
   speak() {
     if (this.practiceType === VocabPracticeType.Paper) {
-      this.stopPaperPlayback();
+      this.stopPlayback();
       void this.speakPaperQuestion(false);
       this.speak$.next(true);
       return;
@@ -221,7 +221,7 @@ export class DictationPracticePage {
   }
 
   onPaperNext() {
-    this.stopPaperPlayback();
+    this.stopPlayback();
     if (this.paperMarking) {
       return;
     }
@@ -248,7 +248,7 @@ export class DictationPracticePage {
   }
 
   finishPaper() {
-    if (!this.allPaperMarked) {
+    if (!this.everyItemMarked) {
       return;
     }
     this.histories = this.vocabPractices.map((question, index) => ({
@@ -305,7 +305,7 @@ export class DictationPracticePage {
   }
 
   private speakPaperQuestion(fromQuestion: boolean): Promise<void> {
-    return this.paperRun.play({
+    return this.playback.play({
       fromQuestion,
       repeat: this.paperRepeat,
       pauseMs: () => this.paperPauseMs,
@@ -328,8 +328,8 @@ export class DictationPracticePage {
     });
   }
 
-  private stopPaperPlayback() {
-    this.paperRun.stop(() => this.speechService.stop());
+  private stopPlayback() {
+    this.playback.stop(() => this.speechService.stop());
   }
 
   private completePractice() {

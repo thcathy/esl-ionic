@@ -74,7 +74,6 @@ export class DictationCardComponent implements OnInit {
     this.selectedVoiceMode = this.resolveVoiceMode(savedVoiceMode);
     this.practiceType = resolveVocabPracticeType(
       this.dictation?.options?.practiceType || savedPracticeType,
-      this.dictationHelper.isSentenceDictation(this.dictation),
     );
   }
 
@@ -202,10 +201,7 @@ export class DictationCardComponent implements OnInit {
 
   prepareStartDictation(dictation: Dictation, practiceType?: VocabPracticeType): Dictation {
     const isSentenceDictation = this.dictationHelper.isSentenceDictation(dictation);
-    const resolvedType = resolveVocabPracticeType(
-      practiceType ?? this.practiceType,
-      isSentenceDictation,
-    );
+    const resolvedType = resolveVocabPracticeType(practiceType ?? this.practiceType);
     this.practiceType = resolvedType;
     this.persistStartOptions(resolvedType);
 

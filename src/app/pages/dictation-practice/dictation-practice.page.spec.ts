@@ -233,12 +233,12 @@ describe('DictationPracticePage', () => {
 
         component.speak();
         tick();
-        expect(component.paperSpeaking).toBeTrue();
+        expect(component.speaking).toBeTrue();
 
         tick(5000);
         tick();
         expect(speechServiceSpy.speakByVoiceMode).toHaveBeenCalledTimes(2);
-        expect(component.paperSpeaking).toBeFalse();
+        expect(component.speaking).toBeFalse();
       }));
 
       it('manual Next cancels a pending auto advance', fakeAsync(() => {
@@ -275,7 +275,7 @@ describe('DictationPracticePage', () => {
         expect(component.paperMarking).toBeTrue();
         expect(component.paperMarks).toEqual([null, null, null]);
         expect(component.histories).toEqual([]);
-        expect(component.allPaperMarked).toBeFalse();
+        expect(component.everyItemMarked).toBeFalse();
         expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
       });
 
@@ -289,7 +289,7 @@ describe('DictationPracticePage', () => {
         component.markAllPaper(true);
 
         expect(component.paperMarks).toEqual([true, true, true]);
-        expect(component.allPaperMarked).toBeTrue();
+        expect(component.everyItemMarked).toBeTrue();
       });
 
       it('keeps Finish disabled until every item is ticked', () => {
@@ -300,11 +300,11 @@ describe('DictationPracticePage', () => {
         expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
 
         component.setPaperMark(0, true);
-        expect(component.allPaperMarked).toBeFalse();
+        expect(component.everyItemMarked).toBeFalse();
         component.setPaperMark(1, false);
-        expect(component.allPaperMarked).toBeFalse();
+        expect(component.everyItemMarked).toBeFalse();
         component.setPaperMark(2, true);
-        expect(component.allPaperMarked).toBeTrue();
+        expect(component.everyItemMarked).toBeTrue();
       });
 
       it('finishes with tick results and empty answers in list order', () => {

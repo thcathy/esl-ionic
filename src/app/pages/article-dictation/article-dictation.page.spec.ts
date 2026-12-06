@@ -86,7 +86,7 @@ describe('ArticleDictationPage', () => {
       tick();
       expect(component.speechService.speakByVoiceMode).toHaveBeenCalledTimes(2);
       expect(component.currentIndex).toBe(0);
-      expect(component.paperMarking).toBeFalse();
+      expect(component.marking).toBeFalse();
     }));
 
     it('plays the next sentence after the pause when auto play is on, then opens marking', fakeAsync(() => {
@@ -106,8 +106,8 @@ describe('ArticleDictationPage', () => {
 
       tick(5000);
       tick();
-      expect(component.paperMarking).toBeTrue();
-      expect(component.paperMarks).toEqual([null, null, null]);
+      expect(component.marking).toBeTrue();
+      expect(component.marks).toEqual([null, null, null]);
     }));
 
     it('abandons a pending auto play when the learner leaves', fakeAsync(() => {
@@ -121,7 +121,7 @@ describe('ArticleDictationPage', () => {
       tick(5000);
 
       expect(component.currentIndex).toBe(0);
-      expect(component.paperMarking).toBeFalse();
+      expect(component.marking).toBeFalse();
     }));
 
     it('keeps a playback change for the next sentence', () => {
@@ -132,7 +132,7 @@ describe('ArticleDictationPage', () => {
       selector.playbackSource = component.dictation.options;
       selector.selectedType = VocabPracticeType.Paper;
       selector.setAutoPlay(true);
-      component.paperPlayback = selector;
+      component.playbackControls = selector;
 
       component.onPracticePlaybackChange();
 
@@ -140,36 +140,36 @@ describe('ArticleDictationPage', () => {
     });
 
     it('plays a marked sentence once without waiting', () => {
-      component.paperMarking = true;
+      component.marking = true;
       component.speakMarked('She runs.');
 
       expect(component.speechService.speakByVoiceMode).toHaveBeenCalledOnceWith('She runs.', jasmine.objectContaining({
         speakPunctuation: true,
       }));
-      expect(component.paperSpeaking).toBeFalse();
+      expect(component.speaking).toBeFalse();
     });
 
     it('keeps Finish locked until every sentence is ticked, and mark-all sets every row', () => {
-      component.paperMarking = true;
-      component.paperMarks = [null, null, null];
+      component.marking = true;
+      component.marks = [null, null, null];
 
-      component.finishPaper();
+      component.finishMarking();
       expect(articleDictationComplete).not.toHaveBeenCalled();
 
-      component.markAllPaper(false);
-      expect(component.paperMarks).toEqual([false, false, false]);
-      expect(component.allPaperMarked).toBeTrue();
+      component.markAll(false);
+      expect(component.marks).toEqual([false, false, false]);
+      expect(component.everyItemMarked).toBeTrue();
 
-      component.paperMarks = [true, null, false];
-      component.markAllPaper(true);
-      expect(component.paperMarks).toEqual([true, true, true]);
+      component.marks = [true, null, false];
+      component.markAll(true);
+      expect(component.marks).toEqual([true, true, true]);
     });
 
     it('saves an empty answer and marks every segment of a sentence right or wrong', () => {
-      component.paperMarking = true;
-      component.paperMarks = [true, false, true];
+      component.marking = true;
+      component.marks = [true, false, true];
 
-      component.finishPaper();
+      component.finishMarking();
 
       const histories = articleDictationComplete.calls.mostRecent().args[1];
       expect(histories.map(history => history.question)).toEqual(component.sentences);

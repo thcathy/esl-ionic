@@ -276,7 +276,7 @@ describe('EditDictationPage', () => {
           expect(dictation.options.practiceType).toEqual(VocabPracticeType.Spell);
         }));
 
-        it('saves Type the answer as Spell and Write on paper as Paper, with paper playback', fakeAsync(() => {
+        it('starts a sentence dictation with the chosen practice method, and copies playback', fakeAsync(() => {
           component.question.setValue('I go to school.');
           component.sentenceLength.setValue('Long');
           component.type.setValue(DictationType.Sentence);
@@ -284,11 +284,11 @@ describe('EditDictationPage', () => {
           component.startDictationNow();
 
           let dictation = navigationServiceSpy.startDictation.calls.mostRecent().args[0] as Dictation;
-          expect(dictation.options.practiceType).toEqual(VocabPracticeType.Spell);
+          expect(dictation.options.practiceType).toEqual(VocabPracticeType.Puzzle);
           expect(dictation.sentenceLength).toEqual('Long');
           let saved = new Map<string, any>(storageSpy.set.calls.allArgs().map((args: any[]) => [args[0], args[1]]));
-          expect(saved.get(UIOptionsService.keys.vocabPracticeType)).toEqual(VocabPracticeType.Spell);
-          expect(saved.get(UIOptionsService.keys.editDictationWordPracticeType)).toEqual(VocabPracticeType.Spell);
+          expect(saved.get(UIOptionsService.keys.vocabPracticeType)).toEqual(VocabPracticeType.Puzzle);
+          expect(saved.get(UIOptionsService.keys.editDictationWordPracticeType)).toEqual(VocabPracticeType.Puzzle);
 
           const selector = new VocabPracticeTypeSelectorComponent({
             loadOption: () => Promise.resolve(null),

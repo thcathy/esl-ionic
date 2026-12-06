@@ -4,11 +4,11 @@ export enum VocabPracticeType {
   Paper = 'Paper',
 }
 
-export function resolveVocabPracticeType(type: unknown, isSentenceDictation = false): VocabPracticeType {
+export function resolveVocabPracticeType(type: unknown): VocabPracticeType {
   if (type === VocabPracticeType.Paper) {
     return VocabPracticeType.Paper;
   }
-  if (type === VocabPracticeType.Puzzle && !isSentenceDictation) {
+  if (type === VocabPracticeType.Puzzle) {
     return VocabPracticeType.Puzzle;
   }
   return VocabPracticeType.Spell;

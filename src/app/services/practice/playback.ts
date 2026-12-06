@@ -1,4 +1,5 @@
 import {Dictations} from '../../entity/dictation';
+import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 
 export function paperRepeatCount(options?: Dictations.Options): number {
   const count = options?.repeatCount;
@@ -18,15 +19,15 @@ export function paperPauseMilliseconds(options?: Dictations.Options): number {
   return Math.min(10, Math.max(1, seconds)) * 1000;
 }
 
-export function everyPaperItemMarked(marks: Array<boolean | null>, itemCount: number): boolean {
+export function everyItemMarked(marks: Array<boolean | null>, itemCount: number): boolean {
   return marks.length > 0 && marks.length === itemCount && marks.every(mark => mark !== null);
 }
 
-export function paperAutoPlayEnabled(isPaper: boolean, options?: Dictations.Options): boolean {
-  return isPaper && options?.autoPlayNext === true;
+export function paperAutoPlayEnabled(practiceType: VocabPracticeType, options?: Dictations.Options): boolean {
+  return practiceType === VocabPracticeType.Paper && options?.autoPlayNext === true;
 }
 
-export interface PaperPlaybackRequest {
+export interface PlaybackRequest {
   fromQuestion: boolean;
   repeat: number;
   pauseMs: () => number;
@@ -36,7 +37,7 @@ export interface PaperPlaybackRequest {
   onAutoNext: () => void;
 }
 
-export class PaperPlayback {
+export class Playback {
   speaking = false;
   private playbackId = 0;
   private pauseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -55,7 +56,7 @@ export class PaperPlayback {
     stopSpeech();
   }
 
-  async play(request: PaperPlaybackRequest): Promise<void> {
+  async play(request: PlaybackRequest): Promise<void> {
     const run = ++this.playbackId;
     this.speaking = true;
     const spoken = await this.repeats(request.repeat, run, request);
@@ -75,11 +76,11 @@ export class PaperPlayback {
     request.onAutoNext();
   }
 
-  private active(run: number, request: PaperPlaybackRequest): boolean {
+  private active(run: number, request: PlaybackRequest): boolean {
     return run === this.playbackId && request.stillRunning();
   }
 
-  private async repeats(remaining: number, run: number, request: PaperPlaybackRequest): Promise<boolean> {
+  private async repeats(remaining: number, run: number, request: PlaybackRequest): Promise<boolean> {
     if (!this.active(run, request)) {
       return false;
     }

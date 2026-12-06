@@ -124,7 +124,7 @@ describe('DictationCardComponent', () => {
       expect(component.practiceType).toBe(VocabPracticeType.Puzzle);
     });
 
-    it('opens a sentence list as Type the answer when Puzzle is remembered', async () => {
+    it('keeps a remembered Puzzle on a sentence dictation', async () => {
       component.dictation = {...dictation1};
       spyOn(uiOptionsService, 'loadOption').and.callFake((key: string) => {
         if (key === UIOptionsService.keys.vocabPracticeType) {
@@ -135,7 +135,7 @@ describe('DictationCardComponent', () => {
 
       await component.ngOnInit();
 
-      expect(component.practiceType).toBe(VocabPracticeType.Spell);
+      expect(component.practiceType).toBe(VocabPracticeType.Puzzle);
     });
 
     it('uses a remembered Write on paper type when the dictation has none', async () => {
@@ -169,17 +169,17 @@ describe('DictationCardComponent', () => {
       expect(navigationServiceSpy.startDictation).toHaveBeenCalledWith(component.dictation);
     }));
 
-    it('opens a sentence list as Type the answer unless Write on paper is chosen, and copies paper playback', fakeAsync(() => {
+    it('starts a sentence dictation with the same practice method, and copies playback', fakeAsync(() => {
       spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
       component.dictation = {...dictation1, options: {}};
       component.practiceType = VocabPracticeType.Puzzle;
 
       component.startArticleDictation();
 
-      expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Spell);
+      expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Puzzle);
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(
         UIOptionsService.keys.vocabPracticeType,
-        VocabPracticeType.Spell
+        VocabPracticeType.Puzzle
       );
 
       const selector = new VocabPracticeTypeSelectorComponent({

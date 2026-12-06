@@ -55,10 +55,10 @@
               </button>
             </div>
             <div class="paper-finish">
-              @if (!allPaperMarked) {
+              @if (!everyItemMarked) {
                 <span class="paper-finish-hint">{{'Tick every item to finish.'|translate}}</span>
               }
-              <ion-button [disabled]="!allPaperMarked" (click)="finishPaper()">{{'Finish'|translate}}</ion-button>
+              <ion-button [disabled]="!everyItemMarked" (click)="finishPaper()">{{'Finish'|translate}}</ion-button>
             </div>
           </div>
         </ion-card-content>
@@ -82,7 +82,7 @@
             <ion-col size="12" size-sm="12" size-md="6">
               <ion-row>
                 <ion-col class="ion-text-center">
-                  <ion-button shape="round" class="speakButton" [class.is-speaking]="paperSpeaking" (click)="speak()"><fa-icon [icon]="paperSpeaking ? ['fas', 'volume-high'] : ['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
+                  <ion-button shape="round" class="speakButton" [class.is-speaking]="speaking" (click)="speak()"><fa-icon [icon]="speaking ? ['fas', 'volume-high'] : ['fas', 'headphones']"></fa-icon>&nbsp;{{'Listen'|translate}}</ion-button>
                 </ion-col>
                 <ion-col class="ion-text-center">
                   <ion-button shape="round" class="phonicsButton" (click)="showPhonics()">{{phonics|translate}}</ion-button>

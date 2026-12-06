@@ -84,7 +84,6 @@ export class ArticleDictationCompletePage implements OnInit {
   async retryWithOptions() {
     const start = (d: Dictation) => {
       const updated = this.dictationCard?.prepareStartDictation(d) ?? d;
-      updated.sentenceLength = d.sentenceLength ?? this.dictation.sentenceLength;
       this.openDictation(updated);
     };
 

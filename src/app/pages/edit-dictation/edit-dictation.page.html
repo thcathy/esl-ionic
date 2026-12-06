@@ -85,13 +85,12 @@
                       </ion-radio-group>
                 </app-section-card>
                       <app-section-card [headerTitle]="'Options' | translate" icon="sliders-h">
-                        @if (mode === pageMode.Start && type.value === dictationType.Word) {
+                        @if (mode === pageMode.Start) {
                           <app-vocab-practice-type-selector
+                            [isSentenceDictation]="type.value === dictationType.Sentence"
                             [selectedType]="wordPracticeType.value || practiceType.Spell"
                             (selectedTypeChange)="wordPracticeType.setValue($event)">
                           </app-vocab-practice-type-selector>
-                        }
-                        @if (mode === pageMode.Start) {
                           <app-voice-mode-selector
                             [selectedMode]="voiceMode.value"
                             (selectedModeChange)="onVoiceModeChange($event)">
@@ -147,14 +146,9 @@
                               </ion-select>
                             </ion-item>
                             @if (mode === pageMode.Start) {
-                              <app-vocab-practice-type-selector
-                                [isSentenceDictation]="true"
-                                [selectedType]="sentenceListPracticeType"
-                                (selectedTypeChange)="wordPracticeType.setValue($event)">
-                              </app-vocab-practice-type-selector>
                               <app-article-dictation-options
                                 #articleDictationOptions
-                                [practiceType]="sentenceListPracticeType">
+                                [practiceType]="wordPracticeType.value || practiceType.Spell">
                               </app-article-dictation-options>
                             }
                           </div>

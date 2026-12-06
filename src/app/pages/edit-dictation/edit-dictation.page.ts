@@ -168,13 +168,6 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   get voiceMode() { return this.inputForm.get('voiceMode'); }
 
   get practiceType() { return VocabPracticeType; }
-
-  get sentenceListPracticeType(): VocabPracticeType {
-    return resolveVocabPracticeType(
-      this.wordPracticeType?.value,
-      this.type?.value === DictationType.Sentence,
-    );
-  }
   get pageMode() { return EditDictationPageMode; }
   get dictationType() { return DictationType; }
   get maxArticleLength() { return EditDictationPage.MAX_ARTICLE_LENGTH; }
@@ -257,10 +250,7 @@ export class EditDictationPage implements OnInit, CanComponentDeactivate {
   }
 
   private practiceTypeToStart(): VocabPracticeType {
-    return resolveVocabPracticeType(
-      this.wordPracticeType.value,
-      this.type.value === DictationType.Sentence,
-    );
+    return resolveVocabPracticeType(this.wordPracticeType.value);
   }
 
   private persistOptions() {
