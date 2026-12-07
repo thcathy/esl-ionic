@@ -11,9 +11,9 @@
   margin: 8px 0 10px;
   padding: 8px 4px 8px 10px;
   background: #ffffff;
-  color: #334155;
-  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.2);
-  border-radius: 10px;
+  color: var(--ffs-text-secondary);
+  border: 1px solid var(--ffs-card-border);
+  border-radius: var(--ffs-card-radius);
 }
 
 .share-install-banner__badges {

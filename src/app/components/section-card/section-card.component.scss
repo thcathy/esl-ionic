@@ -12,17 +12,3 @@
 .compact-section-card ion-card-title fa-icon {
   font-size: 0.9em;
 }
-
-:host ::ng-deep .compact-section-card ion-card-content ion-item {
-  --min-height: 38px;
-  --padding-start: 10px;
-  --inner-padding-end: 10px;
-}
-
-@media (min-width: 768px) {
-  :host ::ng-deep .compact-section-card ion-card-content ion-item {
-    --min-height: 48px;
-    --padding-start: 16px;
-    --inner-padding-end: 16px;
-  }
-}

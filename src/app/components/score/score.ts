@@ -4,7 +4,6 @@ import {animate, state, style, transition, trigger} from '@angular/animations';
 @Component({
     selector: 'score',
     templateUrl: 'score.html',
-    styleUrls: ['score.scss'],
     animations: [
         trigger('change', [
             state('highlight', style({ backgroundColor: 'transparent' })),

@@ -16,23 +16,22 @@
 }
 
 .footer h5 {
-  font-size:1.1rem !important;
-  text-transform:uppercase;
+  font-size: 1.1rem;
+  text-transform: uppercase;
   letter-spacing: 0.05rem;
 }
 
 .footer h6 {
-  padding-top: 0px;
-  padding-bottom: 0px;
-  font-size: 1.1rem !important;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 1.1rem;
   font-weight: bold;
 }
 
-.footer hr
-{
+.footer hr {
   width: 10rem;
-  margin-bottom: 0.5rem!important;
-  margin-top: 0!important;
+  margin-bottom: 0.5rem;
+  margin-top: 0;
   border-top: 1px solid white;
   background: white;
 }

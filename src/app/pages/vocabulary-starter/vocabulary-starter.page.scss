@@ -14,7 +14,7 @@
 
 .info-content {
   padding: 2px 8px 6px;
-  color: #334155;
+  color: var(--ffs-text-secondary);
 }
 
 .info-content .info-label {
@@ -41,12 +41,12 @@
 .info-content li {
   font-size: 0.86rem;
   line-height: 1.45;
-  color: #334155;
+  color: var(--ffs-text-secondary);
   margin-bottom: 3px;
 }
 
 .info-content li::marker {
-  color: #64748b;
+  color: var(--ffs-text-subtle);
 }
 
 @include bp.phone {
