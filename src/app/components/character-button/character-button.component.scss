@@ -30,7 +30,7 @@ ion-button span.pop {
 
 @keyframes shake {
   0%   { transform: translateX(0); }
-  25%  { transform: translateX(-7px); color: #FF6B6B; }
+  25%  { transform: translateX(-7px); color: var(--ffs-error-accent); }
   50%  { transform: translateX(7px); }
   75%  { transform: translateX(-4px); }
   100% { transform: translateX(0); }
@@ -38,6 +38,6 @@ ion-button span.pop {
 
 @keyframes pop {
   0%   { transform: scale(1.0); }
-  60%  { transform: scale(1.2); color: #34C759; }
+  60%  { transform: scale(1.2); color: var(--ffs-correct-bg); }
   100% { transform: scale(1.0); }
 }

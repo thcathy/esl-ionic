@@ -11,7 +11,6 @@ import {StorageService} from '../../services/storage.service';
 @Component({
     selector: 'app-dictation-view',
     templateUrl: './dictation-view.page.html',
-    styleUrls: ['./dictation-view.page.scss'],
     standalone: false
 })
 export class DictationViewPage implements OnInit {

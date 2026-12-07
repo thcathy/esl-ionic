@@ -82,8 +82,8 @@ ion-popover {
 }
 
 // Keyword history is position:absolute and extends past the card.
-:host ::ng-deep app-section-card.search-form-card .compact-section-card {
-  overflow: visible;
+app-section-card.search-form-card {
+  --section-card-overflow: visible;
 }
 
 .no-results {

@@ -4,3 +4,10 @@
     @content;
   }
 }
+
+// Tablet and desktop = Ionic's md breakpoint and up (768px+).
+@mixin tablet-up {
+  @media (min-width: 768px) {
+    @content;
+  }
+}

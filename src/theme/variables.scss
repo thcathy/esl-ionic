@@ -71,4 +71,16 @@
   --ion-color-dark-contrast-rgb: 255,255,255;
   --ion-color-dark-shade: #1e1e1e;
   --ion-color-dark-tint: #383838;
+
+  /** App semantic tokens **/
+  --ffs-bg-gradient: #46c6fc linear-gradient(#cdeffe, #04b1fb);
+  --ffs-text-primary: #1f2937;
+  --ffs-text-secondary: #334155;
+  --ffs-text-muted: #475062;
+  --ffs-text-subtle: #64748b;
+  --ffs-card-border: rgba(var(--ion-color-medium-rgb), 0.2);
+  --ffs-card-radius: 10px;
+  --ffs-correct-bg: #34C759;
+  --ffs-correct-shadow: #28A748;
+  --ffs-error-accent: #FF6B6B;
 }

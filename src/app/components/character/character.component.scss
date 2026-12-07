@@ -32,8 +32,8 @@ span {
 }
 
 .correct {
-  background: #34C759;
-  box-shadow: 0 3px 0 #28A748;
+  background: var(--ffs-correct-bg);
+  box-shadow: 0 3px 0 var(--ffs-correct-shadow);
   animation: correct-bounce 500ms;
 }
 
@@ -44,7 +44,7 @@ span {
 
 @keyframes correct-bounce {
   0%   { transform: scale(1.0); background: hsl(142, 60%, 46%); }
-  40%  { transform: scale(1.4); background: #34C759; }
-  70%  { transform: scale(0.9); background: #34C759; }
-  100% { transform: scale(1.0); background: #34C759; }
+  40%  { transform: scale(1.4); background: var(--ffs-correct-bg); }
+  70%  { transform: scale(0.9); background: var(--ffs-correct-bg); }
+  100% { transform: scale(1.0); background: var(--ffs-correct-bg); }
 }

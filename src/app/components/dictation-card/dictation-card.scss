@@ -9,12 +9,12 @@
 
 .section-info .section-body,
 .section-content .section-body {
-  color: #334155;
+  color: var(--ffs-text-secondary);
 }
 
 .section-info .section-body strong,
 .section-content .section-body strong {
-  color: #1f2937;
+  color: var(--ffs-text-primary);
 }
 
 .content-title {
@@ -32,12 +32,12 @@
 }
 
 .info-button:hover {
-  color: var(--ion-color-primary-tint) !important;
+  color: var(--ion-color-primary-tint);
 }
 
 .dictation-detail td {
   padding-bottom: 4px;
-  padding-right: 8px !important;
+  padding-right: 8px;
   vertical-align: top;
 }
 

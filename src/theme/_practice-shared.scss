@@ -1,0 +1,35 @@
+// Shared styles for dictation-practice and article-dictation pages.
+@mixin practice-shared {
+  .speakButton.is-speaking {
+    --background: var(--ion-color-secondary);
+    --background-hover: var(--ion-color-secondary-shade);
+    --background-activated: var(--ion-color-secondary-shade);
+    --background-focused: var(--ion-color-secondary-shade);
+    --color: #ffffff;
+  }
+
+  .answer-container {
+    width: 100%;
+
+    ion-input {
+      --padding-top: 0;
+      --padding-bottom: 0;
+      min-height: 24px;
+    }
+  }
+
+  .answer-display {
+    min-height: 24px;
+    white-space: pre;
+  }
+
+  .blinking-caret {
+    font-weight: bold;
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+}

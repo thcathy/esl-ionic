@@ -1,14 +1,8 @@
 @use '../../../theme/breakpoints' as bp;
 @use '../../../theme/paper-practice' as paper;
+@use '../../../theme/practice-shared' as practice;
 
-.phonicsButton {
-  --width: 150px;
-  --margin-top: 0px;
-  --margin-bottom: 0px;
-  --background: var(--ion-color-primary-tint);
-  --color: #ffffff;
-}
-
+.phonicsButton,
 .speakButton {
   --width: 150px;
   --margin-top: 0px;
@@ -17,13 +11,7 @@
   --color: #ffffff;
 }
 
-.speakButton.is-speaking {
-  --background: var(--ion-color-secondary);
-  --background-hover: var(--ion-color-secondary-shade);
-  --background-activated: var(--ion-color-secondary-shade);
-  --background-focused: var(--ion-color-secondary-shade);
-  --color: #ffffff;
-}
+@include practice.practice-shared;
 
 .simple-keyboard {
   max-width: 850px;
@@ -52,8 +40,11 @@
 }
 
 .answer-container {
-  width: 100%;
   padding: 8px 0;
+
+  ion-input {
+    height: 24px;
+  }
 }
 
 .answer-label {
@@ -62,35 +53,13 @@
   margin-bottom: 4px;
 }
 
-.answer-display {
-  min-height: 24px;
-  white-space: pre;
-}
-
-.answer-container ion-input {
-  --padding-top: 0;
-  --padding-bottom: 0;
-  height: 24px;
-  min-height: 24px;
-}
-
-.blinking-caret {
-  font-weight: bold;
-  animation: blink 1s step-end infinite;
-}
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
 .question-content {
   font-size: 1.6rem;
 }
 
 @include paper.paper-practice;
 
-@media (min-width: 768px) {
+@include bp.tablet-up {
   .practice-playback {
     width: 50%;
   }

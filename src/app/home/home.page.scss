@@ -5,9 +5,9 @@
   color: white;
   margin: 0px;
   width: 100%;
-  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.2);
-  border-radius: 10px;
-  --border-radius: 10px;
+  border: 1px solid var(--ffs-card-border);
+  border-radius: var(--ffs-card-radius);
+  --border-radius: var(--ffs-card-radius);
   overflow: hidden;
 
   ion-card-header {
@@ -89,7 +89,6 @@
   margin: 0;
   height: 100%;
   text-align: center;
-  vertical-align: center;
   background-color: var(--ion-color-primary);
 
   img {
