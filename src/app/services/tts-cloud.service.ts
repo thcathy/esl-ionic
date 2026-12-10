@@ -15,6 +15,14 @@ export class TtsCloudService {
   private static readonly MAX_SLUG_LENGTH = 40;
   private static readonly FALLBACK_SEGMENT = '__';
   private static readonly SLUG_REPLACEMENT = '-';
+  private static readonly ENGLISH_OR_DIGIT_PATTERN = /[A-Za-z0-9]/;
+  private static readonly CJK_CHARS_PATTERN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu;
+  private static readonly EMPTY_BRACKETS_PATTERN = /\([\s,.;:!?-]*\)|\[[\s,.;:!?-]*\]/g;
+  private static readonly SPACE_BEFORE_PUNCT_PATTERN = /\s+([,.;:!?])/g;
+  private static readonly REPEATED_COMMA_PATTERN = /,{2,}/g;
+  private static readonly COMMA_BEFORE_TERMINAL_PATTERN = /,+\s*([.!?])/g;
+  private static readonly TERMINAL_BEFORE_COMMA_PATTERN = /([.!?])\s*,+/g;
+  private static readonly LEADING_PUNCT_PATTERN = /^[\s,.;:!?]+/;
 
   private currentAudio: HTMLAudioElement | null = null;
   private playbackDone: (() => void) | null = null;
@@ -35,6 +43,72 @@ export class TtsCloudService {
       .replace(/\s+/g, ' ');
   }
 
+  /**
+   * Sanitize mixed CJK / fullwidth punctuation text for English-only TTS synthesis and R2 storage keys.
+   * Must stay in sync with `TtsTextUtil.sanitizeForEnglishTts` in `esl-rest`.
+   */
+  sanitizeForEnglishTts(input: string | null | undefined): string {
+    if (input == null || input.trim().length === 0) {
+      return '';
+    }
+
+    let text = this.normalizeFullwidthAndCjkPunctuation(input);
+    text = text.replace(TtsCloudService.CJK_CHARS_PATTERN, ' ');
+    text = text.replace(TtsCloudService.EMPTY_BRACKETS_PATTERN, ' ');
+    text = text.replace(TtsCloudService.SPACE_BEFORE_PUNCT_PATTERN, '$1');
+    text = text.replace(TtsCloudService.REPEATED_COMMA_PATTERN, ',');
+    text = text.replace(TtsCloudService.COMMA_BEFORE_TERMINAL_PATTERN, '$1');
+    text = text.replace(TtsCloudService.TERMINAL_BEFORE_COMMA_PATTERN, '$1');
+    text = this.normalize(text);
+    text = text.replace(TtsCloudService.LEADING_PUNCT_PATTERN, '').trim();
+    if (!TtsCloudService.ENGLISH_OR_DIGIT_PATTERN.test(text)) {
+      return '';
+    }
+    return text;
+  }
+
+  private normalizeFullwidthAndCjkPunctuation(input: string): string {
+    let out = '';
+    for (let i = 0; i < input.length; i++) {
+      const code = input.charCodeAt(i);
+      switch (code) {
+        case 0x00A0:
+        case 0x3000:
+          out += ' ';
+          break;
+        case 0x3001:
+          out += ', ';
+          break;
+        case 0x3002:
+          out += '. ';
+          break;
+        case 0x3010:
+          out += '[';
+          break;
+        case 0x3011:
+          out += ']';
+          break;
+        default:
+          if (code >= 0x3008 && code <= 0x300F) {
+            out += ' ';
+          } else if (code >= 0xFF01 && code <= 0xFF5E) {
+            const ascii = String.fromCharCode(code - 0xFEE0);
+            out += ascii;
+            if (this.isPunctuationNeedingSpace(ascii)) {
+              out += ' ';
+            }
+          } else {
+            out += input[i];
+          }
+      }
+    }
+    return out;
+  }
+
+  private isPunctuationNeedingSpace(ch: string): boolean {
+    return ch === ',' || ch === '.' || ch === '!' || ch === '?' || ch === ';' || ch === ':';
+  }
+
   toPunctuationText(input: string): string {
     return this.articleDictationService.replacePunctuationToWord(input, {
       speakPunctuation: true,
@@ -52,7 +126,7 @@ export class TtsCloudService {
     text: string,
     options: { speakPunctuation?: boolean; ttsVersion?: string } = {}
   ): Promise<TtsCloudAudioInfo> {
-    const normalized = this.normalize(text);
+    const normalized = this.sanitizeForEnglishTts(text);
     const processedText = options.speakPunctuation
       ? this.normalize(this.toPunctuationText(normalized))
       : normalized;

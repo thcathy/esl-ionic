@@ -42,6 +42,39 @@ describe('TtsCloudService', () => {
       const hash = await service.sha256Hex('hello');
       expect(hash).toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
     });
+
+    it('sanitizes mixed CJK and fullwidth punctuation for English TTS', () => {
+      expect(service.sanitizeForEnglishTts('记忆，回忆memory')).toBe('memory');
+      expect(service.sanitizeForEnglishTts('祝愿，愿望wish')).toBe('wish');
+      expect(service.sanitizeForEnglishTts('兴趣、爱好hobby')).toBe('hobby');
+      expect(service.sanitizeForEnglishTts('扫墓sweep the tomb')).toBe('sweep the tomb');
+      expect(service.sanitizeForEnglishTts('Hello，world！')).toBe('Hello, world!');
+      expect(service.sanitizeForEnglishTts('memory（记忆）')).toBe('memory');
+      expect(service.sanitizeForEnglishTts('memory（记忆，回忆）')).toBe('memory');
+      expect(service.sanitizeForEnglishTts('apple（苹果）banana')).toBe('apple banana');
+      expect(service.sanitizeForEnglishTts('【记忆】memory')).toBe('memory');
+      expect(service.sanitizeForEnglishTts('你好。Hello，世界。')).toBe('Hello.');
+      expect(service.sanitizeForEnglishTts('ｈｅｌｌｏ')).toBe('hello');
+      expect(service.sanitizeForEnglishTts('sweep\u00A0the tomb')).toBe('sweep the tomb');
+      expect(service.sanitizeForEnglishTts('Hello，记忆，world')).toBe('Hello, world');
+    });
+
+    it('preserves normal English text when sanitizing', () => {
+      expect(service.sanitizeForEnglishTts('Hello, world.')).toBe('Hello, world.');
+      expect(service.sanitizeForEnglishTts('Wait... really?')).toBe('Wait... really?');
+      expect(service.sanitizeForEnglishTts("don't")).toBe("don't");
+      expect(service.sanitizeForEnglishTts('1,000')).toBe('1,000');
+    });
+
+    it('returns empty string when no pronounceable English remains', () => {
+      expect(service.sanitizeForEnglishTts('记忆，回忆')).toBe('');
+      expect(service.sanitizeForEnglishTts('，。！？；：（）【】、')).toBe('');
+      expect(service.sanitizeForEnglishTts('...')).toBe('');
+      expect(service.sanitizeForEnglishTts('!!!---')).toBe('');
+      expect(service.sanitizeForEnglishTts('')).toBe('');
+      expect(service.sanitizeForEnglishTts(null)).toBe('');
+      expect(service.sanitizeForEnglishTts(undefined)).toBe('');
+    });
   });
 
   describe('buildCloudAudioInfo', () => {
@@ -59,6 +92,45 @@ describe('TtsCloudService', () => {
       const slug = segments[3];
 
       expect(slug.length).toBe(40);
+    });
+
+    it('produces the same key for mixed CJK and clean English golden vectors', async () => {
+      const pairs: [string, string][] = [
+        ['记忆，回忆memory', 'memory'],
+        ['祝愿，愿望wish', 'wish'],
+        ['兴趣、爱好hobby', 'hobby'],
+        ['扫墓sweep the tomb', 'sweep the tomb'],
+        ['sweep\u00A0the tomb', 'sweep the tomb'],
+        ['Hello，world！', 'Hello, world!'],
+        ['Hello，记忆，world', 'Hello, world'],
+        ['memory（记忆）', 'memory'],
+        ['apple（苹果）banana', 'apple banana'],
+        ['你好。Hello，世界。', 'Hello.'],
+        ['ｈｅｌｌｏ', 'hello'],
+      ];
+
+      for (const [mixed, clean] of pairs) {
+        const mixedInfo = await service.buildCloudAudioInfo(mixed, { ttsVersion: defaultVersion });
+        const cleanInfo = await service.buildCloudAudioInfo(clean, { ttsVersion: defaultVersion });
+        expect(mixedInfo.key).toBe(cleanInfo.key);
+        expect(mixedInfo.keyHash).toBe(cleanInfo.keyHash);
+      }
+
+      const fullwidthHello = await service.buildCloudAudioInfo('ｈｅｌｌｏ', { ttsVersion: defaultVersion });
+      expect(fullwidthHello.key).toBe(
+        'tts/v2/he/hello/2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824.mp3'
+      );
+
+      const punctMixed = await service.buildCloudAudioInfo('Hello，world！', {
+        ttsVersion: defaultVersion,
+        speakPunctuation: true,
+      });
+      const punctClean = await service.buildCloudAudioInfo('Hello, world!', {
+        ttsVersion: defaultVersion,
+        speakPunctuation: true,
+      });
+      expect(punctMixed.processedText).toBe('Hello, comma, world, exclamation mark');
+      expect(punctMixed.key).toBe(punctClean.key);
     });
   });
 

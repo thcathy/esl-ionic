@@ -1,1 +1,1 @@
-Sentence and article lists now have Write on paper: listen to each sentence, write it down, then mark your answers at the end. Keyboard practice is now named Type the answer.
+Improved AI voice playback for dictations with Chinese notes or fullwidth punctuation, and streamlined Finished Practice with direct Retry and Edit on instant dictations.
