@@ -14,7 +14,7 @@
 <ion-content class="has-app-footer">
   <div class="inner-content">
     <ion-row>
-      <ion-col size="12" size-sm="12" size-md="12" size-lg="6">
+      <ion-col size="12" size-md="6">
         <member-score-list [allTimesScore]="allTimesScore" [scores]="latestScore" [loading]="loadingAllTimesAndLast6Score"></member-score-list>
         @if (selectedSegment === 'dictation') {
           <member-practice-history-list [histories]="practiceHistories" [loading]="loadingPracticeHistories"></member-practice-history-list>
@@ -27,14 +27,14 @@
         }
       </ion-col>
       @if (selectedSegment === 'dictation') {
-        <ion-col size="12" size-sm="12" size-md="12" size-lg="6">
+        <ion-col size="12" size-md="6">
           <app-dictation-list [dictations]="createdDictations" [loading]="loadingAllDictations"
             [showCreateButton]="true" title="My Dictation Created">
           </app-dictation-list>
         </ion-col>
       }
       @if (selectedSegment === 'vocabulary') {
-        <ion-col size="12" size-sm="12" size-md="12" size-lg="6">
+        <ion-col size="12" size-md="6">
           <app-vocab-history-list [vocabs]="answeredBeforeVocabs" [loading]="loadingVocabHistory"
             title="Answered Before"
             [icon]="faTimesCircle"
