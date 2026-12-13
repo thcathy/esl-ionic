@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {ChangeDetectorRef, Component, HostListener} from '@angular/core';
 import {Router} from '@angular/router';
 import {Platform} from '@ionic/angular';
 import {AppService} from '../../services/app.service';
@@ -35,10 +35,17 @@ export class FooterComponent {
     public authService: FFSAuthService,
     private platform: Platform,
     private router: Router,
+    private cdr: ChangeDetectorRef,
   ) {
   }
 
   get version() { return packageJson.version; }
+
+  /** Re-check viewport width on fold/unfold/rotate without caching it. */
+  @HostListener('window:resize')
+  onResize(): void {
+    this.cdr.markForCheck();
+  }
 
   /** Viewport ≥ 768px. Read on each check; do not cache it from a resize listener. */
   get isWide(): boolean {
