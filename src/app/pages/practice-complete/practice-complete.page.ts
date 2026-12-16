@@ -174,9 +174,8 @@ export class PracticeCompletePage implements OnInit {
       && (this.dictation.source === Dictations.Source.Select || this.dictation.source === Dictations.Source.Generate);
   }
 
-  showRetryIncorrect() {
-    return this.mark < this.histories.length &&
-      (this.dictationHelper.isGeneratedDictation(this.dictation) || !this.dictationHelper.isInstantDictation(this.dictation));
+  showRetryIncorrect(): boolean {
+    return this.mark < (this.histories?.length ?? 0);
   }
 
   get showDictationContent() { return this.dictation?.options?.retryWrongWord; }

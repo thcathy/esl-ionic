@@ -13,9 +13,10 @@ import {
   VocabPracticeServiceSpy
 } from '../../../testing/mocks-ionic';
 import {SharedTestModule} from '../../../testing/shared-test.module';
-import {TestData} from '../../../testing/test-data';
-import {member1} from '../../../testing/test-data';
-import {Dictation} from '../../entity/dictation';
+import {member1, TestData, vocab_apple, vocab_banana} from '../../../testing/test-data';
+import {Dictation, Dictations} from '../../entity/dictation';
+import {VocabPractice} from '../../entity/voacb-practice';
+import {VocabPracticeHistory} from '../../entity/vocab-practice-history';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {EditDictationPageMode} from '../edit-dictation/edit-dictation-page-enum';
 import {FFSAuthService} from '../../services/auth.service';
@@ -82,6 +83,30 @@ describe('PracticeCompletePage', () => {
       historyStored: false,
     };
   });
+
+  const vocabCat: VocabPractice = { ...vocab_apple, id: 2, word: 'cat' };
+
+  function createInstantDictation(options: Partial<Dictations.Options> = {}): Dictation {
+    const dictation = TestData.instantDictation();
+    dictation.id = -1;
+    Object.assign(dictation.options, { practiceType: VocabPracticeType.Spell, ...options });
+    return dictation;
+  }
+
+  function enterPage(input: Partial<PracticeCompletePageInput>): void {
+    Object.assign(defaultInput, input);
+    const params = { 'practiceCompletePageInput': defaultInput };
+    storageSpy.get.and.callFake((param) => params[param]);
+    component.ionViewWillEnter();
+    tick();
+    fixture.detectChanges();
+  }
+
+  function retryButtonLabels(): string[] {
+    return Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('.complete-retry-actions ion-button')
+    ).map(el => el.textContent?.trim() ?? '');
+  }
 
   describe('history', () => {
     it('does not save when history was already stored', fakeAsync(() => {
@@ -246,6 +271,81 @@ describe('PracticeCompletePage', () => {
       expect(restarted.options.vocabPracticeHistories?.length).toEqual(0);
     }));
 
+    it('restarts an instant dictation on Retry Incorrect with only this run histories and selected practice type without saving', fakeAsync(() => {
+      const instant = createInstantDictation();
+      const originalWords = instant.vocabs.map(v => v.word);
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+
+      enterPage({ dictation: instant, histories: TestData.vocabPracticeHistories, mark: 1 });
+      component.dictationCard.onPracticeTypeChange(VocabPracticeType.Paper);
+      component.retryWithOptions(true);
+
+      expect(dictationServiceSpy.getById).not.toHaveBeenCalled();
+      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
+      expect(vocabPracticeServiceSpy.saveHistory).not.toHaveBeenCalled();
+      expect(speechServiceSpy.ensureVoiceLoaded).toHaveBeenCalledTimes(1);
+      expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
+
+      const restarted = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
+      expect(restarted.id).toEqual(-1);
+      expect(restarted.vocabs.map(v => v.word)).toEqual(originalWords);
+      expect(restarted.options.retryWrongWord).toBeTrue();
+      expect(restarted.options.vocabPracticeHistories).toEqual(TestData.vocabPracticeHistories);
+      expect(restarted.options.practiceType).toEqual(VocabPracticeType.Paper);
+    }));
+
+    it('replaces vocabPracticeHistories with only the latest run histories on chained instant Retry Incorrect', fakeAsync(() => {
+      const previousHistories: VocabPracticeHistory[] = [
+        { question: vocab_apple, correct: true },
+        { question: vocab_banana, correct: false },
+        { question: vocabCat, correct: false },
+      ];
+      const latestHistories: VocabPracticeHistory[] = [
+        { question: vocab_banana, correct: true },
+        { question: vocabCat, correct: false },
+      ];
+      const instant = createInstantDictation({
+        retryWrongWord: true,
+        vocabPracticeHistories: previousHistories,
+      });
+
+      enterPage({ dictation: instant, histories: latestHistories, mark: 1 });
+      component.retryWithOptions(true);
+
+      expect(dictationServiceSpy.getById).not.toHaveBeenCalled();
+      expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
+
+      const restarted = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
+      expect(restarted.id).toEqual(-1);
+      expect(restarted.vocabs.map(v => v.word)).toEqual(['apple', 'banana', 'cat']);
+      expect(restarted.options.retryWrongWord).toBeTrue();
+      expect(restarted.options.vocabPracticeHistories).toEqual(latestHistories);
+    }));
+
+    it('restarts an instant dictation on Retry All after Retry Incorrect with full original words and cleared histories', fakeAsync(() => {
+      const instant = createInstantDictation({
+        retryWrongWord: true,
+        vocabPracticeHistories: TestData.vocabPracticeHistories,
+      });
+
+      enterPage({
+        dictation: instant,
+        histories: [{ question: vocab_banana, correct: true }],
+        mark: 1,
+      });
+      component.retryWithOptions(false);
+
+      expect(speechServiceSpy.ensureVoiceLoaded).toHaveBeenCalledTimes(1);
+      expect(dictationServiceSpy.getById).not.toHaveBeenCalled();
+      expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
+
+      const restarted = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
+      expect(restarted.id).toEqual(-1);
+      expect(restarted.vocabs.map(v => v.word)).toEqual(['apple', 'banana', 'cat']);
+      expect(restarted.options.retryWrongWord).toBeFalse();
+      expect(restarted.options.vocabPracticeHistories).toEqual([]);
+    }));
+
     describe('for saved FillIn dictations', () => {
       let dictation: Dictation;
 
@@ -292,25 +392,54 @@ describe('PracticeCompletePage', () => {
   });
 
   describe('Retry Incorrect button', () => {
-    it('shows Retry Incorrect when saved or generated runs have misses and hides it on full marks or instant FillIn', () => {
+    it('shows Retry Incorrect when runs have misses and hides it on full marks or empty histories', () => {
       component.histories = TestData.vocabPracticeHistories;
 
-      component.dictation = { ...TestData.fillInDictation(), id: 999 };
-      component.mark = 1;
-      expect(component.showRetryIncorrect()).toBeTrue();
+      const instant = createInstantDictation();
+      const savedFillIn = { ...TestData.fillInDictation(), id: 999 } as Dictation;
+      const generated = TestData.generateDictation();
+      const select = TestData.selectDictation();
 
-      component.dictation = TestData.generateDictation();
-      expect(component.showRetryIncorrect()).toBeTrue();
+      component.mark = 1;
+      for (const dictation of [instant, savedFillIn, generated, select]) {
+        component.dictation = dictation;
+        expect(component.showRetryIncorrect()).toBeTrue();
+      }
 
       component.mark = component.histories.length;
-      expect(component.showRetryIncorrect()).toBeFalse();
+      for (const dictation of [instant, savedFillIn, generated, select]) {
+        component.dictation = dictation;
+        expect(component.showRetryIncorrect()).toBeFalse();
+      }
 
-      component.mark = 1;
-      const instant = TestData.instantDictation();
-      instant.id = -1;
+      component.histories = [];
+      component.mark = 0;
       component.dictation = instant;
       expect(component.showRetryIncorrect()).toBeFalse();
+
+      component.histories = undefined;
+      expect(component.showRetryIncorrect()).toBeFalse();
     });
+
+    it('renders Retry All and Retry Incorrect in the DOM for instant dictation with misses', fakeAsync(() => {
+      enterPage({
+        dictation: createInstantDictation(),
+        histories: TestData.vocabPracticeHistories,
+        mark: 1,
+      });
+
+      expect(retryButtonLabels()).toEqual(['Retry All', 'Retry Incorrect']);
+    }));
+
+    it('renders only Retry All in the DOM for instant dictation on full marks', fakeAsync(() => {
+      enterPage({
+        dictation: createInstantDictation(),
+        histories: TestData.vocabPracticeHistories,
+        mark: TestData.vocabPracticeHistories.length,
+      });
+
+      expect(retryButtonLabels()).toEqual(['Retry All']);
+    }));
   });
 
   describe('in-app review', () => {
