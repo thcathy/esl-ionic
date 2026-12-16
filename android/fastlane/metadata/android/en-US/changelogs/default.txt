@@ -1,1 +1,1 @@
-Added support for iPhone Duo and foldable screens, with improved safe-area spacing and two-column layouts on unfolded displays.
+Added Retry Incorrect on Finished Practice for instant word dictations, so you can retry only missed words and use Retry All to restart the full list.
