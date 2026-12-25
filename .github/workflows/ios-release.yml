@@ -1,0 +1,95 @@
+name: iOS Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: Fastlane iOS lane to run
+        type: choice
+        required: true
+        default: build
+        options:
+          - build
+          - beta
+          - release
+          - submit
+          - metadata
+      skip_screenshots:
+        description: Skip uploading App Store screenshots
+        type: boolean
+        required: false
+        default: true
+      submit_for_review:
+        description: Submit for App Store review (release lane)
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        if: inputs.lane != 'metadata'
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: inputs.lane != 'metadata'
+        run: npm ci --legacy-peer-deps
+
+      - name: Build web assets and sync Capacitor iOS
+        if: inputs.lane != 'metadata'
+        run: npm run build -- --configuration production && npx cap sync ios
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install Fastlane
+        run: gem install --no-document fastlane
+
+      - name: Import Apple Distribution certificate
+        if: inputs.lane != 'metadata'
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+          p12-password: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
+
+      - name: Write App Store Connect API key
+        env:
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          printf '%s\n' "$APP_STORE_CONNECT_API_KEY_CONTENT" > "$RUNNER_TEMP/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Run Fastlane iOS lane (${{ inputs.lane }})
+        working-directory: ios/App
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+          APPLE_TEAM_ID: DU483K8F48
+          SKIP_SCREENSHOTS: ${{ inputs.skip_screenshots }}
+          SUBMIT_FOR_REVIEW: ${{ inputs.submit_for_review }}
+        run: fastlane ios "${{ inputs.lane }}"
+
+      - name: Upload signed IPA artifact
+        if: inputs.lane == 'build'
+        uses: actions/upload-artifact@v4
+        with:
+          name: esl-ionic-ios-ipa
+          path: tmp/App.ipa
+          retention-days: 3
+
+      - name: Remove temporary ASC API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
