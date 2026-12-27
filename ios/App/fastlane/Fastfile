@@ -104,20 +104,12 @@ def apply_package_version!
   write_ios_version!(parsed[:marketing], parsed[:build])
 end
 
-def build_ios_ipa!
-  if skip_build?
-    ensure_ipa!
-    return
-  end
-
-  apply_package_version!
-
-  UI.important("Using Xcode Automatic Signing for provisioning updates")
+def signing_xcargs(base_args = ["-allowProvisioningUpdates"])
   key_path = (ENV["APP_STORE_CONNECT_API_KEY_PATH"] || ENV["ASC_KEY_PATH"]).to_s.strip
   key_id = (ENV["APP_STORE_CONNECT_API_KEY_ID"] || ENV["ASC_KEY_ID"]).to_s.strip
   issuer_id = (ENV["APP_STORE_CONNECT_API_ISSUER_ID"] || ENV["ASC_ISSUER_ID"]).to_s.strip
 
-  xcargs = ["-allowProvisioningUpdates"]
+  xcargs = Array(base_args).dup
   if !key_path.empty? || !key_id.empty? || !issuer_id.empty?
     if key_id.empty? || issuer_id.empty? || key_path.empty? || !File.exist?(key_path)
       UI.user_error!(
@@ -131,14 +123,25 @@ def build_ios_ipa!
       "-authenticationKeyIssuerID #{issuer_id}"
     ]
   end
+  xcargs.join(" ")
+end
 
+def build_ios_ipa!
+  if skip_build?
+    ensure_ipa!
+    return
+  end
+
+  apply_package_version!
+
+  UI.important("Using Xcode Automatic Signing for provisioning updates")
   gym(
     workspace:        "#{IOS_APP_DIR}/App.xcworkspace",
     scheme:           "App",
     export_method:    "app-store",
     output_directory: "#{ROOT_DIR}/tmp",
     output_name:      "App.ipa",
-    xcargs:           xcargs.join(" "),
+    xcargs:           signing_xcargs,
     export_options: {
       signingStyle:      "automatic",
       stripSwiftSymbols: true,
