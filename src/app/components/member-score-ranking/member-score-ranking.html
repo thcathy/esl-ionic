@@ -8,7 +8,7 @@
     <ion-list>
       @for (score of ranking.scores; track score; let i = $index) {
         <ion-item>
-          <ion-badge item-start style="background-color: var(--ion-color-secondary);">{{ ranking.firstPosition + i }}</ion-badge>
+          <ion-badge item-start color="secondary">{{ ranking.firstPosition + i }}</ion-badge>
           <ion-label>
             @if (ranking.firstPosition + i <= 3) {
               <span>

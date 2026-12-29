@@ -30,9 +30,12 @@ export class PracticeCompletePage implements OnInit {
   histories: VocabPracticeHistory[] = [];
   recommended: boolean;
   finished = false;
-  historyStored: boolean;
+  fromHistory = false;
+  historySaved = false;
+  savingHistory = false;
   loader: any;
   practiceType: VocabPracticeType;
+  private currentInput?: PracticeCompletePageInput;
 
   constructor(
     public dictationService: DictationService,
@@ -64,23 +67,36 @@ export class PracticeCompletePage implements OnInit {
 
   async getNavParams() {
     const input = <PracticeCompletePageInput> await this.storage.get(NavigationService.storageKeys.practiceCompletePageInput);
+    this.currentInput = input;
     this.dictation = input.dictation;
     this.histories = input.histories;
     this.mark = input.mark;
     this.practiceType = input.dictation?.options?.practiceType ?? VocabPracticeType.Spell;
-    this.historyStored = input.historyStored ?? false;
+    this.fromHistory = input.fromHistory ?? input.historyStored ?? false;
+    this.historySaved = input.historySaved ?? false;
   }
 
   createHistory() {
-    if (this.historyStored || !this.authService.isAuthenticated() || this.practiceType === VocabPracticeType.Puzzle) {
+    if (
+      this.fromHistory
+      || this.historySaved
+      || this.savingHistory
+      || !this.authService.isAuthenticated()
+      || this.practiceType === VocabPracticeType.Puzzle
+    ) {
       return;
     }
 
     if (this.dictationHelper.isGeneratedDictation(this.dictation) || this.dictationHelper.isSelectVocabExercise(this.dictation)) {
+      this.savingHistory = true;
       this.vocabPracticeService.saveHistory(this.histories, this.dictation.id)
-        .subscribe(results => {
-          this.log.info(`update vocab history cache: size: ${results.length}`);
-          this.manageVocabHistoryService.classifyVocabulary(results);
+        .subscribe({
+          next: results => {
+            this.log.info(`update vocab history cache: size: ${results.length}`);
+            this.manageVocabHistoryService.classifyVocabulary(results);
+            this.markHistorySaved();
+          },
+          error: e => this.handleSaveHistoryError(e),
         });
       return;
     }
@@ -89,12 +105,40 @@ export class PracticeCompletePage implements OnInit {
       return;
     }
 
+    this.savingHistory = true;
     this.dictationService.createVocabDictationHistory(this.dictation, this.mark, this.histories)
-      .subscribe(
-        d => this.dictation = d,
-        e => alert(e),
-        () => this.finished = true
-      );
+      .subscribe({
+        next: d => {
+          this.dictation = d;
+          this.markHistorySaved();
+        },
+        error: e => this.handleSaveHistoryError(e),
+        complete: () => this.finished = true,
+      });
+  }
+
+  private markHistorySaved() {
+    this.historySaved = true;
+    this.savingHistory = false;
+    if (this.currentInput) {
+      const updatedInput: PracticeCompletePageInput = {
+        ...this.currentInput,
+        dictation: this.dictation,
+        fromHistory: this.fromHistory,
+        historySaved: true,
+      };
+      this.currentInput = updatedInput;
+      void this.storage.set(NavigationService.storageKeys.practiceCompletePageInput, updatedInput);
+    }
+  }
+
+  private handleSaveHistoryError(error: unknown) {
+    this.savingHistory = false;
+    this.log.error('Failed to save practice history', error);
+    this.ionicComponentService.showToastMessage(
+      this.translateService.instant('Fail to save practice history'),
+      'top',
+    );
   }
 
   recommend() {
@@ -106,7 +150,7 @@ export class PracticeCompletePage implements OnInit {
   }
 
   showRecommendButton() {
-    return this.dictation && !this.dictationHelper.isInstantDictation(this.dictation) && !this.historyStored && this.dictation.source === Dictations.Source.FillIn;
+    return this.dictation && !this.dictationHelper.isInstantDictation(this.dictation) && !this.fromHistory && this.dictation.source === Dictations.Source.FillIn;
   }
 
   showEditButton(): boolean {
@@ -187,5 +231,8 @@ export interface PracticeCompletePageInput {
   dictation: Dictation;
   histories: VocabPracticeHistory[];
   mark?: number;
+  fromHistory?: boolean;
+  historySaved?: boolean;
+  /** @deprecated Legacy fallback; use fromHistory instead. */
   historyStored?: boolean;
 }

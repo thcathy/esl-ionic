@@ -24,6 +24,8 @@ export class NavigationService {
     dictationId: 'dictationId',
     editDictation: 'editDictation',
     histories: 'histories',
+    fromHistory: 'fromHistory',
+    historySaved: 'historySaved',
     historyStored: 'historyStored',
     mark: 'mark',
     toastMessage: 'toastMessage',
@@ -131,7 +133,12 @@ export class NavigationService {
   }
 
   async practiceComplete(input: PracticeCompletePageInput) {
-    await this.storage.set(NavigationService.storageKeys.practiceCompletePageInput, input);
+    const normalizedInput: PracticeCompletePageInput = {
+      ...input,
+      fromHistory: input.fromHistory ?? input.historyStored ?? false,
+      historySaved: input.historySaved ?? false,
+    };
+    await this.storage.set(NavigationService.storageKeys.practiceCompletePageInput, normalizedInput);
     return await this.router.navigate(['/practice-complete']);
   }
 
@@ -139,10 +146,12 @@ export class NavigationService {
     window.open('https://www.funfunspell.com/', '_system');
   }
 
-  async articleDictationComplete(dictation: Dictation, histories: SentenceHistory[], historyStored: boolean = false) {
+  async articleDictationComplete(dictation: Dictation, histories: SentenceHistory[], fromHistory: boolean = false) {
     await this.storage.set(NavigationService.storageKeys.dictation, dictation);
     await this.storage.set(NavigationService.storageKeys.histories, histories);
-    await this.storage.set(NavigationService.storageKeys.historyStored, historyStored);
+    await this.storage.set(NavigationService.storageKeys.fromHistory, fromHistory);
+    await this.storage.set(NavigationService.storageKeys.historySaved, false);
+    await this.storage.set(NavigationService.storageKeys.historyStored, fromHistory);
     return await this.router.navigate(['/article-dictation-complete']);
   }
 

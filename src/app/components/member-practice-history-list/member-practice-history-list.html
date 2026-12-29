@@ -2,7 +2,7 @@
   <ion-card-header>
     <ion-card-title>
       <fa-icon [icon]="['fas', 'edit']"></fa-icon>
-      {{ 'LastTimesPractice' | translate: {times: histories.length} }}
+      {{ 'LastTimesPractice' | translate: {times: historyItems.length} }}
       <sup>
         <fa-icon id="practice-history-retention" [icon]="['fas', 'circle-info']"
           [attr.aria-label]="'PracticeHistoryRetentionNote' | translate"></fa-icon>
@@ -18,25 +18,48 @@
     @if (loading) {
       <ion-progress-bar type="indeterminate"></ion-progress-bar>
     }
+    @if (!loading && historyItems.length === 0) {
+      <div class="empty-state ion-text-center">{{ 'No record' | translate }}</div>
+    }
     <ion-list>
-      @for (h of histories; track h; let i = $index) {
+      @for (item of visibleHistoryItems; track item.id) {
         <ion-item>
           <ion-label>
-            <ion-row>
-              <ion-col class="heading">{{getDictationTitle(h.historyJSON)}}</ion-col>
+            <ion-row class="title-row">
+              <ion-col class="heading">{{ item.dictationTitle }}</ion-col>
             </ion-row>
-            <ion-row>
-              <ion-col>{{ h.createdDate | date: 'yyyy-MM-dd' }}</ion-col>
+            <ion-row class="badges-row">
               <ion-col>
-                <span class="green-text"><fa-icon [icon]="['fas', 'check']"></fa-icon> {{h.correct}} ({{h.correct / (h.correct + h.wrong) * 100 | number:'1.0-0'}}%)</span>
-                /
-                <span class="red"><fa-icon [icon]="['fas', 'times']"></fa-icon> {{h.wrong}} ({{h.wrong / (h.correct + h.wrong) * 100 | number:'1.0-0'}}%)</span>
+                <ion-badge color="light" class="ffs-tag-badge">{{ (item.exerciseType === 'Sentence' ? 'Sentence' : 'Word') | translate }}</ion-badge>
+                <ion-badge color="secondary" class="ffs-tag-badge">{{ practiceModeLabelKey(item.practiceMode) | translate }}</ion-badge>
+              </ion-col>
+            </ion-row>
+            <ion-row class="meta-row">
+              <ion-col size="12" size-sm="auto" class="history-date">{{ item.createdDate | date: 'yyyy-MM-dd HH:mm' }}</ion-col>
+              <ion-col size="12" size-sm="auto" class="history-score">
+                <span class="green-text score-part"><fa-icon [icon]="['fas', 'check']"></fa-icon> {{ item.correct }} ({{ item.correctPercent }}%)</span>
+                <span class="score-sep">/</span>
+                <span class="red score-part"><fa-icon [icon]="['fas', 'times']"></fa-icon> {{ item.wrong }} ({{ item.wrongPercent }}%)</span>
               </ion-col>
             </ion-row>
           </ion-label>
-          <ion-button fill="outline" slot="end" (click)="openHistory(h)">{{ 'Detail' | translate }}</ion-button>
+          <ion-button fill="outline" slot="end" [disabled]="!item.historyDetail?.dictation" (click)="openHistory(item)">{{ 'Detail' | translate }}</ion-button>
         </ion-item>
       }
     </ion-list>
+    @if (historyItems.length > pageSize) {
+      <ion-row class="result-paging">
+        <ion-col>
+          <ion-button fill="clear" color="secondary" data-page="previous" [disabled]="!hasPreviousPage" (click)="previousPage()">
+            <fa-icon [icon]="['fas', 'angle-left']"></fa-icon> {{ 'Previous' | translate }}
+          </ion-button>
+        </ion-col>
+        <ion-col class="ion-text-right">
+          <ion-button fill="clear" color="secondary" data-page="next" [disabled]="!hasNextPage" (click)="nextPage()">
+            {{ 'Next' | translate }} <fa-icon [icon]="['fas', 'angle-right']"></fa-icon>
+          </ion-button>
+        </ion-col>
+      </ion-row>
+    }
   </ion-card-content>
 </ion-card>

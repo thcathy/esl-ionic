@@ -1,12 +1,13 @@
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {NEVER} from 'rxjs';
+import {NEVER, of, throwError} from 'rxjs';
 
 import {ArticleDictationCompletePage} from './article-dictation-complete.page';
 import {SharedTestModule} from '../../../testing/shared-test.module';
 import {dictation1, dictation1Histories, member1} from '../../../testing/test-data';
-import {FFSAuthServiceSpy, InAppReviewServiceSpy, ManageVocabHistoryServiceSpy, NavigationServiceSpy, StorageSpy} from '../../../testing/mocks-ionic';
+import {FFSAuthServiceSpy, InAppReviewServiceSpy, IonicComponentServiceSpy, ManageVocabHistoryServiceSpy, NavigationServiceSpy, StorageSpy} from '../../../testing/mocks-ionic';
 import {DictationService} from '../../services/dictation/dictation.service';
+import {IonicComponentService} from '../../services/ionic-component.service';
 import {ManageVocabHistoryService} from '../../services/member/manage-vocab-history.service';
 import {StorageService} from '../../services/storage.service';
 import {FFSAuthService} from '../../services/auth.service';
@@ -24,6 +25,7 @@ describe('ArticleDictationCompletePage', () => {
   let authServiceSpy;
   let navigationServiceSpy;
   let inAppReviewServiceSpy;
+  let ionicComponentServiceSpy;
   let speechServiceSpy;
   let storageSpy;
 
@@ -37,12 +39,14 @@ describe('ArticleDictationCompletePage', () => {
     navigationServiceSpy = NavigationServiceSpy();
     navigationServiceSpy.editDictation = jasmine.createSpy('editDictation');
     inAppReviewServiceSpy = InAppReviewServiceSpy();
+    ionicComponentServiceSpy = IonicComponentServiceSpy();
     speechServiceSpy = jasmine.createSpyObj('SpeechService', ['ensureVoiceLoaded']);
 
     const params = {
       'dictation': dictation1,
       'histories': dictation1Histories,
-      'historyStored': false,
+      'fromHistory': false,
+      'historySaved': false,
     };
     storageSpy = StorageSpy();
     storageSpy.get.and.callFake((param) => Promise.resolve(params[param]));
@@ -60,6 +64,7 @@ describe('ArticleDictationCompletePage', () => {
         { provide: FFSAuthService, useValue: authServiceSpy },
         { provide: NavigationService, useValue: navigationServiceSpy },
         { provide: InAppReviewService, useValue: inAppReviewServiceSpy },
+        { provide: IonicComponentService, useValue: ionicComponentServiceSpy },
         { provide: SpeechService, useValue: speechServiceSpy },
       ]
     })
@@ -81,17 +86,56 @@ describe('ArticleDictationCompletePage', () => {
       expect(dictationServiceSpy.createSentenceDictationHistory).toHaveBeenCalledTimes(1);
     });
 
-    it('skips saving when history was already stored, when logged out, or for instant dictations', async () => {
-      const storedParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'historyStored': true };
-      storageSpy.get.and.callFake((key: string) => Promise.resolve(storedParams[key]));
+    it('persists historySaved without flipping fromHistory so re-entry does not double-save', async () => {
+      const store: Record<string, any> = {
+        dictation: dictation1,
+        histories: dictation1Histories,
+        fromHistory: false,
+        historySaved: false,
+      };
+      storageSpy.get.and.callFake((key: string) => Promise.resolve(store[key]));
+      storageSpy.set.and.callFake((key: string, value: any) => {
+        store[key] = value;
+        return Promise.resolve();
+      });
+      dictationServiceSpy.createSentenceDictationHistory.and.returnValue(of(dictation1));
+
       await component.init();
 
-      const loggedOutParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'historyStored': false };
+      expect(dictationServiceSpy.createSentenceDictationHistory).toHaveBeenCalledTimes(1);
+      expect(component.historySaved).toBeTrue();
+      expect(component.fromHistory).toBeFalse();
+      expect(store['historySaved']).toBeTrue();
+
+      await component.init();
+      expect(dictationServiceSpy.createSentenceDictationHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a toast when saving sentence history fails', async () => {
+      dictationServiceSpy.createSentenceDictationHistory.and.returnValue(throwError(() => new Error('save failed')));
+
+      await component.init();
+
+      expect(ionicComponentServiceSpy.showToastMessage).toHaveBeenCalledWith('Fail to save practice history', 'top');
+      expect(component.savingHistory).toBeFalse();
+      expect(component.historySaved).toBeFalse();
+    });
+
+    it('skips saving when opened from history (fromHistory or legacy historyStored), logged out, or instant', async () => {
+      const fromHistoryParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'fromHistory': true };
+      storageSpy.get.and.callFake((key: string) => Promise.resolve(fromHistoryParams[key]));
+      await component.init();
+
+      const legacyStoredParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'historyStored': true };
+      storageSpy.get.and.callFake((key: string) => Promise.resolve(legacyStoredParams[key]));
+      await component.init();
+
+      const loggedOutParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'fromHistory': false };
       storageSpy.get.and.callFake((key: string) => Promise.resolve(loggedOutParams[key]));
       authServiceSpy.isAuthenticated.and.returnValue(false);
       await component.init();
 
-      const instantParams = { 'dictation': { ...dictation1, id: -1 }, 'histories': dictation1Histories, 'historyStored': false };
+      const instantParams = { 'dictation': { ...dictation1, id: -1 }, 'histories': dictation1Histories, 'fromHistory': false };
       storageSpy.get.and.callFake((key: string) => Promise.resolve(instantParams[key]));
       authServiceSpy.isAuthenticated.and.returnValue(true);
       await component.init();

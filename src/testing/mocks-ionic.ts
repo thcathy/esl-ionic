@@ -164,7 +164,7 @@ export const InAppReviewServiceSpy = () => jasmine.createSpyObj('InAppReviewServ
 
 export const SpeechServiceSpy = () => jasmine.createSpyObj('SpeechServiceSpy', ['speak']);
 
-export const IonicComponentServiceSpy = () => jasmine.createSpyObj('IonicComponentServiceSpy', ['presentVocabPracticeTypeActionSheet']);
+export const IonicComponentServiceSpy = () => jasmine.createSpyObj('IonicComponentServiceSpy', ['presentVocabPracticeTypeActionSheet', 'showToastMessage']);
 
 export const MemberDictationServiceSpy = () => {
   const spy = jasmine.createSpyObj('MemberDictationService', ['createOrAmendDictation']);

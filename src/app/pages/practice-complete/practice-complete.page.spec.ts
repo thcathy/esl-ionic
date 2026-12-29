@@ -1,7 +1,7 @@
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {ComponentFixture, fakeAsync, TestBed, tick, waitForAsync} from '@angular/core/testing';
 
-import {NEVER, of} from 'rxjs';
+import {NEVER, of, throwError} from 'rxjs';
 import {
   DictationServiceSpy,
   FFSAuthServiceSpy,
@@ -80,7 +80,8 @@ describe('PracticeCompletePage', () => {
       dictation: dictation,
       mark: dictation.vocabs.length - 1,
       histories: TestData.vocabPracticeHistories,
-      historyStored: false,
+      fromHistory: false,
+      historySaved: false,
     };
   });
 
@@ -109,18 +110,77 @@ describe('PracticeCompletePage', () => {
   }
 
   describe('history', () => {
-    it('does not save when history was already stored', fakeAsync(() => {
+    it('does not save when opened from history (fromHistory or legacy historyStored)', fakeAsync(() => {
       defaultInput.dictation = TestData.fillInDictation();
       defaultInput.dictation.options = { practiceType: VocabPracticeType.Spell };
-      defaultInput.historyStored = true;
+      defaultInput.fromHistory = true;
       const params = { 'practiceCompletePageInput': defaultInput };
       storageSpy.get.and.callFake((param) => params[param]);
       authServiceSpy.isAuthenticated.and.returnValue(true);
 
       component.ionViewWillEnter();
       tick();
+      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
 
-      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
+      defaultInput.fromHistory = undefined;
+      defaultInput.historyStored = true;
+      component.ionViewWillEnter();
+      tick();
+      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
+    }));
+
+    it('persists historySaved without flipping fromHistory so re-entry does not double-save', fakeAsync(() => {
+      const dictation = TestData.fillInDictation();
+      dictation.options = { practiceType: VocabPracticeType.Spell };
+      const store: Record<string, any> = {
+        practiceCompletePageInput: {
+          ...defaultInput,
+          dictation,
+          fromHistory: false,
+          historySaved: false,
+        },
+      };
+      storageSpy.get.and.callFake((key: string) => Promise.resolve(store[key]));
+      storageSpy.set.and.callFake((key: string, value: any) => {
+        store[key] = value;
+        return Promise.resolve();
+      });
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      dictationServiceSpy.createVocabDictationHistory.and.returnValue(of(dictation));
+
+      component.ionViewWillEnter();
+      tick();
+
+      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledTimes(1);
+      expect(component.historySaved).toBeTrue();
+      expect(component.fromHistory).toBeFalse();
+      expect(component.showRecommendButton()).toBeTrue();
+      expect(store['practiceCompletePageInput'].historySaved).toBeTrue();
+      expect(store['practiceCompletePageInput'].fromHistory).toBeFalse();
+
+      // Re-entering (e.g. Edit -> Back or refresh) must not save again
+      component.ionViewWillEnter();
+      tick();
+      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledTimes(1);
+    }));
+
+    it('shows a toast instead of alert when saving history fails', fakeAsync(() => {
+      const dictation = TestData.fillInDictation();
+      dictation.options = { practiceType: VocabPracticeType.Spell };
+      defaultInput.dictation = dictation;
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      dictationServiceSpy.createVocabDictationHistory.and.returnValue(throwError(() => new Error('network error')));
+      const alertSpy = spyOn(window, 'alert');
+
+      component.ionViewWillEnter();
+      tick();
+
+      expect(alertSpy).not.toHaveBeenCalled();
+      expect(ionicComponentServiceSpy.showToastMessage).toHaveBeenCalledWith('Fail to save practice history', 'top');
+      expect(component.savingHistory).toBeFalse();
+      expect(component.historySaved).toBeFalse();
     }));
 
     it('does not save when logged out', fakeAsync(() => {

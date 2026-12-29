@@ -32,8 +32,14 @@ export class MemberHomePage implements OnInit {
   practiceHistories = [] as PracticeHistory[];
   selectedSegment: String;
   @ViewChild('ionSegment', { static: true }) ionSegment;
-  loadingAllTimesAndLast6Score: boolean; loadingPracticeHistories: boolean;
-  loadingAllDictations: boolean; loadingVocabHistory: boolean;
+  loadingAllTimesAndLast6Score = false;
+  loadingPracticeHistories = false;
+  loadingAllDictations = false;
+  loadingVocabHistory = false;
+  private scoresLoaded = false;
+  private practiceHistoriesLoaded = false;
+  private memberDictationsLoaded = false;
+  private vocabHistoryLoaded = false;
 
   faTimesCircle = faTimesCircle;
   faCheckCircle = faCheckCircle;
@@ -66,37 +72,85 @@ export class MemberHomePage implements OnInit {
     }
 
     this.log.info(`${this.selectedSegment}`);
+    this.scoresLoaded = false;
+    this.practiceHistoriesLoaded = false;
+    this.memberDictationsLoaded = false;
+    this.vocabHistoryLoaded = false;
     this.ionSegment.value = this.selectedSegment;
     window.history.replaceState({}, '', `/member-home?segment=${this.selectedSegment}`);
 
-    // if (this.route.snapshot.queryParamMap?.get('refresh') === 'refresh') {
-      this.loadDictationAndHistory();
-    // }
+    this.loadScores();
+    this.loadActiveSegment();
   }
 
-  loadDictationAndHistory() {
-    console.log(`start loading dictation and history`);
+  private loadScores() {
+    if (this.scoresLoaded || this.loadingAllTimesAndLast6Score) {
+      return;
+    }
     this.loadingAllTimesAndLast6Score = true;
-    this.loadingPracticeHistories = true;
-    this.loadingAllDictations = true;
-    this.loadingVocabHistory = true;
-
     this.rankingService.allTimesAndLast6Score().pipe(
       finalize(() => this.loadingAllTimesAndLast6Score = false),
-    ).subscribe(s => this.setScores(s));
+    ).subscribe({
+      next: s => {
+        this.scoresLoaded = true;
+        this.setScores(s);
+      },
+      error: e => this.log.error('Failed to load member scores', e),
+    });
+  }
 
-    this.practiceHistoryService.getAll().pipe(
-      finalize(() => this.loadingPracticeHistories = false),
-    ).subscribe(s => this.practiceHistories = s);
+  private loadActiveSegment() {
+    this.loadMemberDictations();
+    if (this.selectedSegment === 'vocabulary') {
+      this.loadVocabHistory();
+    } else {
+      this.loadPracticeHistories();
+    }
+  }
 
+  private loadMemberDictations() {
+    if (this.memberDictationsLoaded || this.loadingAllDictations) {
+      return;
+    }
+    this.loadingAllDictations = true;
     this.memberDictationService.getAllDictation().pipe(
       finalize(() => this.loadingAllDictations = false),
-    ).subscribe(dictations => {
-      this.createdDictations = dictations.filter(d => d.source === Dictations.Source.FillIn);
-      this.createdVocabExercise = dictations.filter(d => d.source === Dictations.Source.Select);
+    ).subscribe({
+      next: dictations => {
+        this.memberDictationsLoaded = true;
+        this.createdDictations = dictations.filter(d => d.source === Dictations.Source.FillIn);
+        this.createdVocabExercise = dictations.filter(d => d.source === Dictations.Source.Select);
+      },
+      error: e => this.log.error('Failed to load member dictations', e),
     });
+  }
 
+  private loadPracticeHistories() {
+    if (this.practiceHistoriesLoaded || this.loadingPracticeHistories) {
+      return;
+    }
+    this.loadingPracticeHistories = true;
+    this.practiceHistoryService.getAll().pipe(
+      finalize(() => this.loadingPracticeHistories = false),
+    ).subscribe({
+      next: s => {
+        this.practiceHistoriesLoaded = true;
+        this.practiceHistories = s;
+      },
+      error: e => this.log.error('Failed to load practice histories', e),
+    });
+  }
+
+  private loadVocabHistory() {
+    if (this.vocabHistoryLoaded || this.loadingVocabHistory) {
+      return;
+    }
+    this.loadingVocabHistory = true;
     this.manageVocabHistoryService.loadFromServer()
+      .then(() => {
+        this.vocabHistoryLoaded = true;
+      })
+      .catch(e => this.log.error('Failed to load vocabulary history', e))
       .finally(() => this.loadingVocabHistory = false);
   }
 
@@ -114,6 +168,7 @@ export class MemberHomePage implements OnInit {
   segmentChanged(ev: any) {
     this.selectedSegment = ev.detail.value;
     this.location.go(`/member-home?segment=${ev.detail.value}`);
+    this.loadActiveSegment();
   }
 
   async onVocabHistoryList(value: string) {

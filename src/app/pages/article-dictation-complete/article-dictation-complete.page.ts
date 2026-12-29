@@ -12,6 +12,7 @@ import {DictationCardComponent} from '../../components/dictation-card/dictation-
 import {InAppReviewService} from '../../services/in-app-review.service';
 import {SpeechService} from '../../services/speech.service';
 import {EditDictationPageMode} from '../edit-dictation/edit-dictation-page-enum';
+import {NGXLogger} from 'ngx-logger';
 
 @Component({
     selector: 'app-article-dictation-complete',
@@ -27,7 +28,9 @@ export class ArticleDictationCompletePage implements OnInit {
   totalWrong: number;
   totalCorrect: number;
   recommended: boolean;
-  historyStored: boolean;
+  fromHistory = false;
+  historySaved = false;
+  savingHistory = false;
   loader;
 
   constructor(
@@ -41,6 +44,7 @@ export class ArticleDictationCompletePage implements OnInit {
     private inAppReview: InAppReviewService,
     private speechService: SpeechService,
     private dictationHelper: DictationHelper,
+    private log: NGXLogger,
   ) { }
 
   ngOnInit() {}
@@ -52,9 +56,32 @@ export class ArticleDictationCompletePage implements OnInit {
   async init() {
     await this.getInputParameters();
     this.calculateCorrect(this.histories);
-    if (!this.dictationService.isInstantDictation(this.dictation) && !this.historyStored && this.authService.isAuthenticated()) {
+    if (
+      !this.dictationService.isInstantDictation(this.dictation)
+      && !this.fromHistory
+      && !this.historySaved
+      && !this.savingHistory
+      && this.authService.isAuthenticated()
+    ) {
+      this.savingHistory = true;
       this.dictationService.createSentenceDictationHistory(this.dictation, this.totalCorrect, this.totalWrong, this.histories)
-        .subscribe(d => { this.dictation = d; });
+        .subscribe({
+          next: d => {
+            this.dictation = d;
+            this.historySaved = true;
+            this.savingHistory = false;
+            void this.storage.set(NavigationService.storageKeys.dictation, d);
+            void this.storage.set(NavigationService.storageKeys.historySaved, true);
+          },
+          error: e => {
+            this.savingHistory = false;
+            this.log.error('Failed to save sentence dictation history', e);
+            this.ionicComponentService.showToastMessage(
+              this.translateService.instant('Fail to save practice history'),
+              'top',
+            );
+          },
+        });
     }
     this.inAppReview.considerReview();
   }
@@ -62,7 +89,13 @@ export class ArticleDictationCompletePage implements OnInit {
   async getInputParameters() {
     this.dictation = await this.storage.get(NavigationService.storageKeys.dictation);
     this.histories = await this.storage.get(NavigationService.storageKeys.histories);
-    this.historyStored = await this.storage.get(NavigationService.storageKeys.historyStored);
+    const fromHistory = await this.storage.get(NavigationService.storageKeys.fromHistory);
+    if (fromHistory !== undefined && fromHistory !== null) {
+      this.fromHistory = fromHistory === true;
+    } else {
+      this.fromHistory = (await this.storage.get(NavigationService.storageKeys.historyStored)) === true;
+    }
+    this.historySaved = (await this.storage.get(NavigationService.storageKeys.historySaved)) === true;
   }
 
   private calculateCorrect(histories: SentenceHistory[]) {

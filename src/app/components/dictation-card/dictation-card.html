@@ -104,7 +104,7 @@
               <div class="fillin-vocabs">
                 @for (vocab of dictation.vocabs; track vocab) {
                   <span>
-                    <ion-badge class="fillin-badge">{{ vocab.word }}</ion-badge>
+                    <ion-badge color="secondary" class="fillin-badge">{{ vocab.word }}</ion-badge>
                   </span>
                 }
               </div>
@@ -118,7 +118,7 @@
                         <ion-col class="heading">
                           {{vocab.id.word}}
                           @if (manageVocabHistoryService.isLearnt(vocab)) {
-                            <ion-badge color="light">{{ 'Learnt' | translate }}</ion-badge>
+                            <ion-badge color="light" class="ffs-tag-badge">{{ 'Learnt' | translate }}</ion-badge>
                           }
                         </ion-col>
                         <ion-col class="ion-text-right">

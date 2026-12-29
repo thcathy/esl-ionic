@@ -1,10 +1,10 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      @if (!historyStored) {
+      @if (!fromHistory) {
         <ion-menu-button></ion-menu-button>
       }
-      @if (historyStored) {
+      @if (fromHistory) {
         <ion-button fill="clear" (click)="navigationService.goBack()"><fa-icon icon="angle-left" size="2x"></fa-icon></ion-button>
       }
     </ion-buttons>
@@ -22,7 +22,7 @@
         [showStartButton]="false">
 
         <div dictationInfoActions class="complete-info-actions">
-          @if (dictation && dictation.id > 0 && !historyStored) {
+          @if (dictation && dictation.id > 0 && !fromHistory) {
             <ion-button color="secondary" class="save-button" (click)="recommend()" [disabled]="recommended">
               <fa-icon [icon]="['fas', 'thumbs-up']"></fa-icon>&nbsp;{{ recommendBtnText() }}
             </ion-button>
