@@ -152,7 +152,7 @@
                     }
                   </div>
                   <div class="puzzle-buttons" [style.--cols]="puzzleCols">
-                    @for (char of puzzleControls.buttons; track $index; let i = $index) {
+                    @for (char of puzzleControls.buttons; track questionIndex + '-' + $index; let i = $index) {
                       <app-character-button
                         [character]="char" [isCorrect]="puzzleControls.buttonCorrects[i]"
                         (characterPress)="onCharacterButtonPress($event)">

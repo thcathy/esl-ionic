@@ -49,9 +49,10 @@ export class DictationPracticePage {
   histories: VocabPracticeHistory[] = [];
   isKeyboardActive: boolean;
   readonly maxPuzzleWrong = 5;
-  readonly puzzleTrySlots = [0, 1, 2, 3, 4];
+  readonly puzzleTrySlots = Array.from({ length: this.maxPuzzleWrong }, (_, i) => i);
   puzzleControls: PuzzleControls;
   puzzleWrongCount = 0;
+  private puzzleCompleteTimer?: ReturnType<typeof setTimeout>;
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
   speak$ = new Subject<boolean>();
@@ -74,10 +75,12 @@ export class DictationPracticePage {
 
   ionViewWillLeave() {
     this.stopPlayback();
+    this.clearPuzzleTimer();
   }
 
   clearVariables() {
     this.stopPlayback();
+    this.clearPuzzleTimer();
     this.histories = [];
     this.dictation = null;
     this.vocabPractices = [];
@@ -374,7 +377,11 @@ export class DictationPracticePage {
     if (this.puzzleControls.isComplete()) {
       this.puzzleControls.answerState = 'correct';
       this.speak();
-      setTimeout(() => this.finishPuzzleQuestion(), 3000);
+      this.clearPuzzleTimer();
+      this.puzzleCompleteTimer = setTimeout(() => {
+        this.puzzleCompleteTimer = undefined;
+        this.finishPuzzleQuestion();
+      }, 3000);
     }
   }
 
@@ -413,9 +420,17 @@ export class DictationPracticePage {
   }
 
   private preNextQuestion() {
+    this.clearPuzzleTimer();
     this.phonics = 'Phonetic';
     this.answer = '';
     this.puzzleWrongCount = 0;
+  }
+
+  private clearPuzzleTimer() {
+    if (this.puzzleCompleteTimer != null) {
+      clearTimeout(this.puzzleCompleteTimer);
+      this.puzzleCompleteTimer = undefined;
+    }
   }
 
   focusAnswerInput() {

@@ -33,14 +33,14 @@
   gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: #f8fafc;
+  background: var(--ion-color-light);
   border: 1px solid var(--ffs-card-border);
   font-size: 0.95rem;
   line-height: 1;
 
   &.is-last-try {
-    background: rgba(255, 107, 107, 0.1);
-    border: 1.5px solid rgba(255, 107, 107, 0.55);
+    background: rgba(var(--ion-color-danger-rgb), 0.08);
+    border: 1.5px solid rgba(var(--ion-color-danger-rgb), 0.45);
 
     .puzzle-try-heart.is-active {
       animation: puzzle-heart-pulse 0.9s ease-in-out infinite;
@@ -61,7 +61,7 @@
 .puzzle-tries-label {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #e04848;
+  color: var(--ion-color-danger);
   margin-left: 2px;
 }
 

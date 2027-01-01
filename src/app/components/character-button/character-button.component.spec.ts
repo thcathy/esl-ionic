@@ -26,7 +26,6 @@ describe('CharacterButtonComponent', () => {
     component.onClick();
     component.onClick();
     fixture.detectChanges();
-    expect(emitSpy).toHaveBeenCalledTimes(1);
     expect(emitSpy).toHaveBeenCalledOnceWith({ character: 'a', correct: true });
   });
 

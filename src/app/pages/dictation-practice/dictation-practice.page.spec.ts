@@ -438,6 +438,20 @@ describe('DictationPracticePage', () => {
       expect(component.histories[0].correct).toBeTrue();
       expect(component.questionIndex).toBe(1);
     }));
+
+    it('cancels the pending post-complete timer when leaving the page', fakeAsync(() => {
+      component.onCharacterButtonPress({ character: 'c', correct: true });
+      component.onCharacterButtonPress({ character: 'a', correct: true });
+      component.onCharacterButtonPress({ character: 't', correct: true });
+      expect(component.puzzleControls.isComplete()).toBeTrue();
+
+      component.ionViewWillLeave();
+      tick(3000);
+
+      expect(component.questionIndex).toBe(0);
+      expect(component.histories.length).toBe(0);
+      expect(navigationServiceSpy.practiceComplete).not.toHaveBeenCalled();
+    }));
   });
 
   describe('speak', () => {
