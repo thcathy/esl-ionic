@@ -21,6 +21,61 @@
   padding: 8px 0;
 }
 
+.puzzle-tries-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.puzzle-tries {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid var(--ffs-card-border);
+  font-size: 0.95rem;
+  line-height: 1;
+
+  &.is-last-try {
+    background: rgba(255, 107, 107, 0.1);
+    border: 1.5px solid rgba(255, 107, 107, 0.55);
+
+    .puzzle-try-heart.is-active {
+      animation: puzzle-heart-pulse 0.9s ease-in-out infinite;
+    }
+  }
+}
+
+.puzzle-try-heart {
+  &.is-active {
+    color: var(--ffs-error-accent);
+  }
+
+  &.is-lost {
+    color: rgba(var(--ion-color-medium-rgb), 0.55);
+  }
+}
+
+.puzzle-tries-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #e04848;
+  margin-left: 2px;
+}
+
+@keyframes puzzle-heart-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puzzle-tries.is-last-try .puzzle-try-heart.is-active {
+    animation: none;
+  }
+}
+
 .puzzle-slots {
   display: flex;
   flex-wrap: wrap;

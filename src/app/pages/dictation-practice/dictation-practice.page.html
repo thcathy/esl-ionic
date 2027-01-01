@@ -124,6 +124,27 @@
               </div>
               @if (practiceType === type.Puzzle && puzzleControls != null) {
                 <div class="puzzle-div">
+                  <div class="puzzle-tries-wrap">
+                    <div
+                      class="puzzle-tries"
+                      [class.is-last-try]="puzzleTriesRemaining === 1"
+                      role="status"
+                      aria-live="polite"
+                      [attr.aria-label]="'Puzzle.TriesRemainingAria' | translate:{ remaining: puzzleTriesRemaining, total: maxPuzzleWrong }">
+                      @for (slot of puzzleTrySlots; track slot) {
+                        <fa-icon
+                          class="puzzle-try-heart"
+                          [class.is-active]="slot < puzzleTriesRemaining"
+                          [class.is-lost]="slot >= puzzleTriesRemaining"
+                          [icon]="[slot < puzzleTriesRemaining ? 'fas' : 'far', 'heart']"
+                          aria-hidden="true">
+                        </fa-icon>
+                      }
+                      @if (puzzleTriesRemaining === 1) {
+                        <span class="puzzle-tries-label">{{ 'Puzzle.TriesLeftOne' | translate }}</span>
+                      }
+                    </div>
+                  </div>
                   <div class="puzzle-slots">
                     @for (char of puzzleControls.answers; track $index) {
                       <app-character
@@ -134,7 +155,7 @@
                     @for (char of puzzleControls.buttons; track $index; let i = $index) {
                       <app-character-button
                         [character]="char" [isCorrect]="puzzleControls.buttonCorrects[i]"
-                        (correctPress)="onCharacterButtonPress($event)">
+                        (characterPress)="onCharacterButtonPress($event)">
                       </app-character-button>
                     }
                   </div>

@@ -145,5 +145,7 @@
   "Couldn't make the QR code. Copy the link instead.": "Couldn't make the QR code. Copy the link instead.",
   "ShareInstallBanner.Title": "Same account on the website and in the app. Practise anytime, anywhere.",
   "ShareInstallBanner.Region": "Website and app",
-  "Fail to save practice history": "Could not save practice history."
+  "Fail to save practice history": "Could not save practice history.",
+  "Puzzle.TriesLeftOne": "1 try left",
+  "Puzzle.TriesRemainingAria": "{{remaining}} of {{total}} tries left"
 }

@@ -3,6 +3,11 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
 const WRONG_RESET_MS = 200;
 const CORRECT_RESET_MS = 400;
 
+export interface CharacterPressEvent {
+  character: string;
+  correct: boolean;
+}
+
 @Component({
     selector: 'app-character-button',
     templateUrl: './character-button.component.html',
@@ -12,7 +17,7 @@ const CORRECT_RESET_MS = 400;
 export class CharacterButtonComponent {
   @Input() character: string;
   @Input() isCorrect: boolean;
-  @Output() correctPress = new EventEmitter<string>();
+  @Output() characterPress = new EventEmitter<CharacterPressEvent>();
 
   state = '';
 
@@ -21,13 +26,8 @@ export class CharacterButtonComponent {
       return;
     }
 
-    if (this.isCorrect) {
-      this.state = 'correct';
-      this.correctPress.emit(this.character);
-      setTimeout(() => this.state = '', CORRECT_RESET_MS);
-    } else {
-      this.state = 'wrong';
-      setTimeout(() => this.state = '', WRONG_RESET_MS);
-    }
+    this.state = this.isCorrect ? 'correct' : 'wrong';
+    this.characterPress.emit({ character: this.character, correct: this.isCorrect });
+    setTimeout(() => this.state = '', this.isCorrect ? CORRECT_RESET_MS : WRONG_RESET_MS);
   }
 }

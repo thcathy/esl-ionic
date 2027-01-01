@@ -2,6 +2,7 @@ import {Component, ViewChild} from '@angular/core';
 import {IonInput} from '@ionic/angular';
 import {of, Subject} from 'rxjs';
 import {mergeMap, tap} from 'rxjs/operators';
+import {CharacterPressEvent} from '../../components/character-button/character-button.component';
 import {VocabPracticeTypeSelectorComponent} from '../../components/vocab-practice-type-selector/vocab-practice-type-selector.component';
 import {VirtualKeyboardComponent, VirtualKeyboardEvent} from '../../components/virtual-keyboard/virtual-keyboard';
 import {DictationPreloadComponent, PreloadResult} from '../../components/dictation-preload/dictation-preload.component';
@@ -47,7 +48,10 @@ export class DictationPracticePage {
   mark = 0;
   histories: VocabPracticeHistory[] = [];
   isKeyboardActive: boolean;
+  readonly maxPuzzleWrong = 5;
+  readonly puzzleTrySlots = [0, 1, 2, 3, 4];
   puzzleControls: PuzzleControls;
+  puzzleWrongCount = 0;
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
   speak$ = new Subject<boolean>();
@@ -81,6 +85,7 @@ export class DictationPracticePage {
     this.mark = 0;
     this.answer = '';
     this.puzzleControls = null;
+    this.puzzleWrongCount = 0;
     this.paperMarking = false;
     this.paperMarks = [];
     this.showPreload = true;
@@ -348,8 +353,24 @@ export class DictationPracticePage {
 
   onKeyPress = (key: string) => this.answer += key;
 
-  onCharacterButtonPress(character: string) {
-    this.vocabPracticeService.receiveAnswer(this.puzzleControls, character);
+  get puzzleTriesRemaining(): number {
+    return Math.max(0, this.maxPuzzleWrong - this.puzzleWrongCount);
+  }
+
+  onCharacterButtonPress(event: CharacterPressEvent) {
+    if (!this.puzzleControls || this.puzzleControls.isComplete()) {
+      return;
+    }
+    if (!event.correct) {
+      this.puzzleWrongCount++;
+      if (this.puzzleWrongCount >= this.maxPuzzleWrong) {
+        this.answer = this.puzzleControls.answers.slice(0, this.puzzleControls.counter).join('');
+        this.submitAnswer(() => false);
+      }
+      return;
+    }
+
+    this.vocabPracticeService.receiveAnswer(this.puzzleControls, event.character);
     if (this.puzzleControls.isComplete()) {
       this.puzzleControls.answerState = 'correct';
       this.speak();
@@ -394,6 +415,7 @@ export class DictationPracticePage {
   private preNextQuestion() {
     this.phonics = 'Phonetic';
     this.answer = '';
+    this.puzzleWrongCount = 0;
   }
 
   focusAnswerInput() {

@@ -345,6 +345,101 @@ describe('DictationPracticePage', () => {
     });
   });
 
+  describe('Puzzle', () => {
+    let vocabPractice: jasmine.SpyObj<VocabPracticeService>;
+
+    function buildControls(word: string, filled: number) {
+      const chars = word.split('');
+      const answers = chars.map((c, idx) => (idx < filled ? c : '?'));
+      return {
+        word,
+        answers,
+        buttons: chars,
+        buttonCorrects: chars.map((_, idx) => idx === filled),
+        counter: filled,
+        answerState: '',
+        isComplete() { return this.counter >= this.word.length; },
+      };
+    }
+
+    beforeEach(() => {
+      vocabPractice = TestBed.inject(VocabPracticeService) as jasmine.SpyObj<VocabPracticeService>;
+      vocabPractice.createPuzzleControls = jasmine.createSpy('createPuzzleControls')
+        .and.callFake((word: string) => buildControls(word, 0) as any);
+      vocabPractice.receiveAnswer = jasmine.createSpy('receiveAnswer')
+        .and.callFake((controls: any, answer: string) => {
+          if (controls.isComplete()) { return; }
+          controls.answers[controls.counter] = answer;
+          controls.counter++;
+        });
+
+      component.dictation = { options: { practiceType: VocabPracticeType.Puzzle } } as any;
+      component.vocabPractices = [{ word: 'cat' }, { word: 'dog' }] as any[];
+      component.questionIndex = 0;
+      component.mark = 0;
+      component.histories = [];
+      component.puzzleWrongCount = 0;
+      component.puzzleControls = buildControls('cat', 0) as any;
+    });
+
+    it('marks the word correct and increments mark when completed with fewer than 5 wrong taps', fakeAsync(() => {
+      for (let i = 0; i < 4; i++) {
+        component.onCharacterButtonPress({ character: 'x', correct: false });
+      }
+      expect(component.puzzleWrongCount).toBe(4);
+      expect(component.puzzleTriesRemaining).toBe(1);
+      expect(component.questionIndex).toBe(0);
+
+      component.onCharacterButtonPress({ character: 'c', correct: true });
+      component.onCharacterButtonPress({ character: 'a', correct: true });
+      component.onCharacterButtonPress({ character: 't', correct: true });
+      tick(3000);
+
+      expect(component.mark).toBe(1);
+      expect(component.histories[0].correct).toBeTrue();
+      expect(component.questionIndex).toBe(1);
+      expect(component.puzzleWrongCount).toBe(0);
+      expect(component.puzzleTriesRemaining).toBe(5);
+    }));
+
+    it('marks the word wrong with partial answer, advances immediately on the 5th wrong tap, and resets tries', () => {
+      component.onCharacterButtonPress({ character: 'c', correct: true });
+      for (let i = 0; i < 4; i++) {
+        component.onCharacterButtonPress({ character: 'x', correct: false });
+      }
+      expect(component.questionIndex).toBe(0);
+      expect(component.puzzleTriesRemaining).toBe(1);
+
+      component.onCharacterButtonPress({ character: 'z', correct: false });
+
+      expect(component.mark).toBe(0);
+      expect(component.histories.length).toBe(1);
+      expect(component.histories[0].correct).toBeFalse();
+      expect(component.histories[0].answer).toBe('c');
+      expect(component.questionIndex).toBe(1);
+      expect(component.puzzleWrongCount).toBe(0);
+      expect(component.puzzleTriesRemaining).toBe(5);
+    });
+
+    it('ignores wrong taps during the post-complete delay when puzzle is already complete', fakeAsync(() => {
+      component.onCharacterButtonPress({ character: 'c', correct: true });
+      component.onCharacterButtonPress({ character: 'a', correct: true });
+      component.onCharacterButtonPress({ character: 't', correct: true });
+      expect(component.puzzleControls.isComplete()).toBeTrue();
+
+      for (let i = 0; i < 6; i++) {
+        component.onCharacterButtonPress({ character: 'x', correct: false });
+      }
+      expect(component.puzzleWrongCount).toBe(0);
+      expect(component.questionIndex).toBe(0);
+
+      tick(3000);
+      expect(component.mark).toBe(1);
+      expect(component.histories[0].correct).toBeTrue();
+      expect(component.questionIndex).toBe(1);
+    }));
+  });
+
   describe('speak', () => {
     it('routes to speech service with pronounce url when available', () => {
       component.dictation = { options: { speakPunctuation: true } } as any;
