@@ -48,14 +48,11 @@ export class DictationPracticePage {
   mark = 0;
   histories: VocabPracticeHistory[] = [];
   isKeyboardActive: boolean;
-  private static readonly PUZZLE_CRACK_DURATION_MS = 420;
   readonly maxPuzzleChances = 5;
   readonly puzzleChanceSlots = Array.from({ length: this.maxPuzzleChances }, (_, i) => i);
   puzzleControls: PuzzleControls;
   puzzleWrongCount = 0;
-  puzzleCrackingSlot: number | null = null;
   private puzzleCompleteTimer?: ReturnType<typeof setTimeout>;
-  private puzzleCrackTimer?: ReturnType<typeof setTimeout>;
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
   speak$ = new Subject<boolean>();
@@ -78,12 +75,12 @@ export class DictationPracticePage {
 
   ionViewWillLeave() {
     this.stopPlayback();
-    this.clearPuzzleTimers();
+    this.clearPuzzleTimer();
   }
 
   clearVariables() {
     this.stopPlayback();
-    this.clearPuzzleTimers();
+    this.clearPuzzleTimer();
     this.histories = [];
     this.dictation = null;
     this.vocabPractices = [];
@@ -370,11 +367,8 @@ export class DictationPracticePage {
     if (!event.correct) {
       this.puzzleWrongCount++;
       if (this.puzzleWrongCount >= this.maxPuzzleChances) {
-        this.clearPuzzleCrackTimer();
         this.answer = this.puzzleControls.answers.slice(0, this.puzzleControls.counter).join('');
         this.submitAnswer(() => false);
-      } else {
-        this.triggerPuzzleHeartCrack(this.puzzleChancesRemaining);
       }
       return;
     }
@@ -426,24 +420,10 @@ export class DictationPracticePage {
   }
 
   private preNextQuestion() {
-    this.clearPuzzleTimers();
+    this.clearPuzzleTimer();
     this.phonics = 'Phonetic';
     this.answer = '';
     this.puzzleWrongCount = 0;
-  }
-
-  private triggerPuzzleHeartCrack(slot: number) {
-    this.clearPuzzleCrackTimer();
-    this.puzzleCrackingSlot = slot;
-    this.puzzleCrackTimer = setTimeout(() => {
-      this.puzzleCrackTimer = undefined;
-      this.puzzleCrackingSlot = null;
-    }, DictationPracticePage.PUZZLE_CRACK_DURATION_MS);
-  }
-
-  private clearPuzzleTimers() {
-    this.clearPuzzleTimer();
-    this.clearPuzzleCrackTimer();
   }
 
   private clearPuzzleTimer() {
@@ -451,14 +431,6 @@ export class DictationPracticePage {
       clearTimeout(this.puzzleCompleteTimer);
       this.puzzleCompleteTimer = undefined;
     }
-  }
-
-  private clearPuzzleCrackTimer() {
-    if (this.puzzleCrackTimer != null) {
-      clearTimeout(this.puzzleCrackTimer);
-      this.puzzleCrackTimer = undefined;
-    }
-    this.puzzleCrackingSlot = null;
   }
 
   focusAnswerInput() {

@@ -47,18 +47,43 @@
   }
 }
 
+.puzzle-chance-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .puzzle-chance-heart {
   &.is-active {
     color: var(--ffs-error-accent);
   }
 
   &.is-cracking {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
     color: var(--ion-color-danger);
+    animation: puzzle-heart-crack-out 500ms ease-out forwards;
   }
 
   &.is-lost {
     color: rgba(var(--ion-color-medium-rgb), 0.55);
+    animation: puzzle-heart-lost-in 500ms ease-out forwards;
   }
+}
+
+@keyframes puzzle-heart-crack-out {
+  0%, 75% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+@keyframes puzzle-heart-lost-in {
+  0%, 75% { opacity: 0; }
+  100%    { opacity: 1; }
 }
 
 .puzzle-chances-label {

@@ -132,14 +132,18 @@
                       aria-live="polite"
                       [attr.aria-label]="'Puzzle.ChancesRemainingAria' | translate:{ remaining: puzzleChancesRemaining, total: maxPuzzleChances }">
                       @for (slot of puzzleChanceSlots; track slot) {
-                        <fa-icon
-                          class="puzzle-chance-heart"
-                          [class.is-active]="slot < puzzleChancesRemaining"
-                          [class.is-cracking]="slot === puzzleCrackingSlot"
-                          [class.is-lost]="slot >= puzzleChancesRemaining && slot !== puzzleCrackingSlot"
-                          [icon]="slot < puzzleChancesRemaining ? ['fas', 'heart'] : (slot === puzzleCrackingSlot ? ['fas', 'heart-crack'] : ['far', 'heart'])"
-                          aria-hidden="true">
-                        </fa-icon>
+                        @if (slot < puzzleChancesRemaining) {
+                          <fa-icon
+                            class="puzzle-chance-heart is-active"
+                            [icon]="['fas', 'heart']"
+                            aria-hidden="true">
+                          </fa-icon>
+                        } @else {
+                          <span class="puzzle-chance-slot" aria-hidden="true">
+                            <fa-icon class="puzzle-chance-heart is-lost" [icon]="['far', 'heart']"></fa-icon>
+                            <fa-icon class="puzzle-chance-heart is-cracking" [icon]="['fas', 'heart-crack']"></fa-icon>
+                          </span>
+                        }
                       }
                       @if (puzzleChancesRemaining === 1) {
                         <span class="puzzle-chances-label">{{ 'Puzzle.ChancesLeftOne' | translate }}</span>
