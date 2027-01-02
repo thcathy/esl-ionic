@@ -21,6 +21,7 @@ import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
 import {EditDictationPageMode} from '../edit-dictation/edit-dictation-page-enum';
 import {FFSAuthService} from '../../services/auth.service';
 import {DictationService} from '../../services/dictation/dictation.service';
+import {DictationProgressService} from '../../services/dictation/dictation-progress.service';
 import {IonicComponentService} from '../../services/ionic-component.service';
 import {ManageVocabHistoryService} from '../../services/member/manage-vocab-history.service';
 import {NavigationService} from '../../services/navigation.service';
@@ -33,7 +34,7 @@ import {PracticeCompletePage, PracticeCompletePageInput} from './practice-comple
 describe('PracticeCompletePage', () => {
   let component: PracticeCompletePage;
   let fixture: ComponentFixture<PracticeCompletePage>;
-  let dictationServiceSpy, vocabPracticeServiceSpy, storageSpy,
+  let dictationServiceSpy, dictationProgressServiceSpy, vocabPracticeServiceSpy, storageSpy,
     authServiceSpy, navigationServiceSpy, manageVocabHistoryServiceSpy, ionicComponentServiceSpy,
     inAppReviewServiceSpy, speechServiceSpy;
   let defaultInput;
@@ -41,6 +42,11 @@ describe('PracticeCompletePage', () => {
   beforeEach(waitForAsync(() => {
     vocabPracticeServiceSpy = VocabPracticeServiceSpy();
     dictationServiceSpy = DictationServiceSpy();
+    dictationProgressServiceSpy = jasmine.createSpyObj('DictationProgressService', ['saveVocabProgress']);
+    dictationProgressServiceSpy.saveVocabProgress.and.callFake((dictation: Dictation) => of({
+      dictation,
+      progress: { key: dictation.id > 0 ? `cloud:${dictation.id}` : 'local:test' },
+    }));
     storageSpy = StorageSpy();
     authServiceSpy = FFSAuthServiceSpy();
     navigationServiceSpy = NavigationServiceSpy();
@@ -58,6 +64,7 @@ describe('PracticeCompletePage', () => {
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         { provide: DictationService, useValue: dictationServiceSpy},
+        { provide: DictationProgressService, useValue: dictationProgressServiceSpy},
         { provide: VocabPracticeService, useValue: vocabPracticeServiceSpy},
         { provide: StorageService, useValue: storageSpy },
         { provide: FFSAuthService, useValue: authServiceSpy },
@@ -120,13 +127,13 @@ describe('PracticeCompletePage', () => {
 
       component.ionViewWillEnter();
       tick();
-      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
+      expect(dictationProgressServiceSpy.saveVocabProgress).not.toHaveBeenCalled();
 
       defaultInput.fromHistory = undefined;
       defaultInput.historyStored = true;
       component.ionViewWillEnter();
       tick();
-      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
+      expect(dictationProgressServiceSpy.saveVocabProgress).not.toHaveBeenCalled();
     }));
 
     it('persists historySaved without flipping fromHistory so re-entry does not double-save', fakeAsync(() => {
@@ -146,12 +153,12 @@ describe('PracticeCompletePage', () => {
         return Promise.resolve();
       });
       authServiceSpy.isAuthenticated.and.returnValue(true);
-      dictationServiceSpy.createVocabDictationHistory.and.returnValue(of(dictation));
+      dictationProgressServiceSpy.saveVocabProgress.and.returnValue(of({ dictation, progress: { key: 'cloud:1' } }));
 
       component.ionViewWillEnter();
       tick();
 
-      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledTimes(1);
+      expect(dictationProgressServiceSpy.saveVocabProgress).toHaveBeenCalledTimes(1);
       expect(component.historySaved).toBeTrue();
       expect(component.fromHistory).toBeFalse();
       expect(component.showRecommendButton()).toBeTrue();
@@ -161,7 +168,7 @@ describe('PracticeCompletePage', () => {
       // Re-entering (e.g. Edit -> Back or refresh) must not save again
       component.ionViewWillEnter();
       tick();
-      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledTimes(1);
+      expect(dictationProgressServiceSpy.saveVocabProgress).toHaveBeenCalledTimes(1);
     }));
 
     it('shows a toast instead of alert when saving history fails', fakeAsync(() => {
@@ -171,7 +178,7 @@ describe('PracticeCompletePage', () => {
       const params = { 'practiceCompletePageInput': defaultInput };
       storageSpy.get.and.callFake((param) => params[param]);
       authServiceSpy.isAuthenticated.and.returnValue(true);
-      dictationServiceSpy.createVocabDictationHistory.and.returnValue(throwError(() => new Error('network error')));
+      dictationProgressServiceSpy.saveVocabProgress.and.returnValue(throwError(() => new Error('network error')));
       const alertSpy = spyOn(window, 'alert');
 
       component.ionViewWillEnter();
@@ -183,7 +190,7 @@ describe('PracticeCompletePage', () => {
       expect(component.historySaved).toBeFalse();
     }));
 
-    it('does not save when logged out', fakeAsync(() => {
+    it('does not save Generate/Select vocabulary when logged out, but routes FillIn runs through DictationProgressService', fakeAsync(() => {
       defaultInput.dictation = TestData.generateDictation();
       const params = { 'practiceCompletePageInput': defaultInput };
       storageSpy.get.and.callFake((param) => params[param]);
@@ -194,11 +201,18 @@ describe('PracticeCompletePage', () => {
 
       expect(vocabPracticeServiceSpy.saveHistory.calls.count()).toEqual(0);
       expect(manageVocabHistoryServiceSpy.classifyVocabulary.calls.count()).toEqual(0);
-      expect(dictationServiceSpy.createVocabDictationHistory.calls.count()).toEqual(0);
+      expect(dictationProgressServiceSpy.saveVocabProgress).not.toHaveBeenCalled();
+
+      defaultInput.dictation = createInstantDictation();
+      component.ionViewWillEnter();
+      tick();
+
+      expect(dictationProgressServiceSpy.saveVocabProgress).toHaveBeenCalledTimes(1);
     }));
 
-    it('does not save Puzzle', fakeAsync(() => {
-      defaultInput.dictation.options.practiceType = VocabPracticeType.Puzzle;
+    it('saves Puzzle runs for FillIn dictations through DictationProgressService', fakeAsync(() => {
+      defaultInput.dictation = TestData.fillInDictation();
+      defaultInput.dictation.options = { practiceType: VocabPracticeType.Puzzle };
       authServiceSpy.isAuthenticated.and.returnValue(true);
       const params = { 'practiceCompletePageInput': defaultInput };
       storageSpy.get.and.callFake((param) => params[param]);
@@ -206,7 +220,25 @@ describe('PracticeCompletePage', () => {
       tick();
 
       expect(vocabPracticeServiceSpy.saveHistory).toHaveBeenCalledTimes(0);
-      expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledTimes(0);
+      expect(dictationProgressServiceSpy.saveVocabProgress).toHaveBeenCalledWith(
+        defaultInput.dictation,
+        VocabPracticeType.Puzzle,
+        defaultInput.mark,
+        defaultInput.histories,
+      );
+    }));
+
+    it('saves Puzzle runs for Generate vocabulary exercises to MemberVocabulary when authenticated', fakeAsync(() => {
+      defaultInput.dictation = TestData.generateDictation();
+      defaultInput.dictation.options = { practiceType: VocabPracticeType.Puzzle };
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      component.ionViewWillEnter();
+      tick();
+
+      expect(vocabPracticeServiceSpy.saveHistory).toHaveBeenCalledTimes(1);
+      expect(dictationProgressServiceSpy.saveVocabProgress).not.toHaveBeenCalled();
     }));
 
     describe('Write on paper', () => {
@@ -222,13 +254,14 @@ describe('PracticeCompletePage', () => {
         const params = { 'practiceCompletePageInput': defaultInput };
         storageSpy.get.and.callFake((param) => params[param]);
         authServiceSpy.isAuthenticated.and.returnValue(true);
-        dictationServiceSpy.createVocabDictationHistory.and.returnValue(of(defaultInput.dictation));
+        dictationProgressServiceSpy.saveVocabProgress.and.returnValue(of({ dictation: defaultInput.dictation, progress: { key: 'cloud:1' } }));
 
         component.ionViewWillEnter();
         tick();
 
-        expect(dictationServiceSpy.createVocabDictationHistory).toHaveBeenCalledWith(
+        expect(dictationProgressServiceSpy.saveVocabProgress).toHaveBeenCalledWith(
           defaultInput.dictation,
+          VocabPracticeType.Paper,
           1,
           histories,
         );
@@ -329,6 +362,7 @@ describe('PracticeCompletePage', () => {
       expect(restarted.options.practiceType).toEqual(VocabPracticeType.Paper);
       expect(restarted.options.retryWrongWord).toBeFalse();
       expect(restarted.options.vocabPracticeHistories?.length).toEqual(0);
+      expect(restarted.options.questionsToPractice).toBeUndefined();
     }));
 
     it('restarts an instant dictation on Retry Incorrect with only this run histories and selected practice type without saving', fakeAsync(() => {
@@ -341,7 +375,7 @@ describe('PracticeCompletePage', () => {
       component.retryWithOptions(true);
 
       expect(dictationServiceSpy.getById).not.toHaveBeenCalled();
-      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
+      expect(dictationProgressServiceSpy.saveVocabProgress).toHaveBeenCalledTimes(1);
       expect(vocabPracticeServiceSpy.saveHistory).not.toHaveBeenCalled();
       expect(speechServiceSpy.ensureVoiceLoaded).toHaveBeenCalledTimes(1);
       expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
@@ -508,18 +542,18 @@ describe('PracticeCompletePage', () => {
       defaultInput.dictation.options = { practiceType: VocabPracticeType.Spell };
       storageSpy.get.and.callFake((param) => ({ 'practiceCompletePageInput': defaultInput })[param]);
       authServiceSpy.isAuthenticated.and.returnValue(true);
-      dictationServiceSpy.createVocabDictationHistory.and.returnValue(NEVER);
+      dictationProgressServiceSpy.saveVocabProgress.and.returnValue(NEVER);
 
       component.ionViewWillEnter();
       tick();
       expect(inAppReviewServiceSpy.considerReview).toHaveBeenCalledTimes(1);
 
       inAppReviewServiceSpy.considerReview.calls.reset();
-      dictationServiceSpy.createVocabDictationHistory.calls.reset();
-      defaultInput.dictation.options.practiceType = VocabPracticeType.Puzzle;
+      dictationProgressServiceSpy.saveVocabProgress.calls.reset();
+      defaultInput.fromHistory = true;
       component.ionViewWillEnter();
       tick();
-      expect(dictationServiceSpy.createVocabDictationHistory).not.toHaveBeenCalled();
+      expect(dictationProgressServiceSpy.saveVocabProgress).not.toHaveBeenCalled();
       expect(inAppReviewServiceSpy.considerReview).toHaveBeenCalledTimes(1);
     }));
   });

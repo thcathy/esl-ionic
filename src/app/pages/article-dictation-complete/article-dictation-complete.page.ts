@@ -1,8 +1,10 @@
 import {Component, OnInit, ViewChild} from '@angular/core';
 import {Dictation, Dictations} from "../../entity/dictation";
+import {VocabPracticeType} from "../../enum/vocab-practice-type.enum";
 import {SentenceHistory} from "../../entity/sentence-history";
 import {DictationHelper} from "../../services/dictation/dictation-helper.service";
 import {DictationService} from "../../services/dictation/dictation.service";
+import {DictationProgressService} from "../../services/dictation/dictation-progress.service";
 import {NavigationService} from "../../services/navigation.service";
 import {TranslateService} from "@ngx-translate/core";
 import {IonicComponentService} from "../../services/ionic-component.service";
@@ -35,6 +37,7 @@ export class ArticleDictationCompletePage implements OnInit {
 
   constructor(
     public dictationService: DictationService,
+    public dictationProgressService: DictationProgressService,
     public navigationService: NavigationService,
     public translate: TranslateService,
     public translateService: TranslateService,
@@ -57,20 +60,20 @@ export class ArticleDictationCompletePage implements OnInit {
     await this.getInputParameters();
     this.calculateCorrect(this.histories);
     if (
-      !this.dictationService.isInstantDictation(this.dictation)
-      && !this.fromHistory
+      !this.fromHistory
       && !this.historySaved
       && !this.savingHistory
-      && this.authService.isAuthenticated()
+      && this.histories?.length > 0
     ) {
+      const practiceType = this.dictation?.options?.practiceType ?? VocabPracticeType.Spell;
       this.savingHistory = true;
-      this.dictationService.createSentenceDictationHistory(this.dictation, this.totalCorrect, this.totalWrong, this.histories)
+      this.dictationProgressService.saveArticleProgress(this.dictation, practiceType, this.totalCorrect, this.histories)
         .subscribe({
-          next: d => {
-            this.dictation = d;
+          next: result => {
+            this.dictation = result.dictation;
             this.historySaved = true;
             this.savingHistory = false;
-            void this.storage.set(NavigationService.storageKeys.dictation, d);
+            void this.storage.set(NavigationService.storageKeys.dictation, result.dictation);
             void this.storage.set(NavigationService.storageKeys.historySaved, true);
           },
           error: e => {
@@ -141,6 +144,9 @@ export class ArticleDictationCompletePage implements OnInit {
 
   openDictation(d: Dictation) {
     if (this.loader) this.loader.dismiss();
+    if (d?.options) {
+      d.options.questionsToPractice = undefined;
+    }
     void this.navigationService.retryDictation(d);
   }
 

@@ -224,6 +224,38 @@ describe('DictationCardComponent', () => {
       expect(component.dictation.options.practiceType).toBe(VocabPracticeType.Paper);
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPracticeType, VocabPracticeType.Paper);
     }));
+
+    it('clears questionsToPractice and retryWrongWord when starting a full run', () => {
+      spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
+      component.dictation = {
+        ...TestData.fillInDictation(),
+        options: {
+          practiceType: VocabPracticeType.Spell,
+          questionsToPractice: ['apple'],
+          retryWrongWord: true,
+          vocabPracticeHistories: [{ correct: false, question: { word: 'apple' } }],
+        },
+      };
+
+      component.startVocabDictation(VocabPracticeType.Spell);
+      expect(component.dictation.options.questionsToPractice).toBeUndefined();
+      expect(component.dictation.options.retryWrongWord).toBeFalse();
+      expect(component.dictation.options.vocabPracticeHistories).toEqual([]);
+
+      component.dictation = {
+        ...dictation1,
+        options: {
+          practiceType: VocabPracticeType.Spell,
+          questionsToPractice: ['I go to school.'],
+          retryWrongWord: true,
+          vocabPracticeHistories: [{ correct: false, question: { word: 'x' } }],
+        },
+      };
+      component.startArticleDictation();
+      expect(component.dictation.options.questionsToPractice).toBeUndefined();
+      expect(component.dictation.options.retryWrongWord).toBeFalse();
+      expect(component.dictation.options.vocabPracticeHistories).toEqual([]);
+    });
   });
 
   describe('copy dictation', () => {
