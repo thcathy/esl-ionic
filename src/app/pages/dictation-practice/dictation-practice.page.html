@@ -122,23 +122,13 @@
               <div>
                 <app-text-interpretation [text]="currentQuestion().word" />
               </div>
-              @if (practiceType === type.Puzzle && puzzleControls != null) {
-                <div class="puzzle-div">
-                  <div class="puzzle-slots">
-                    @for (char of puzzleControls.answers; track $index) {
-                      <app-character
-                        [character]="char" [state]="puzzleControls.answerState"></app-character>
-                    }
-                  </div>
-                  <div class="puzzle-buttons" [style.--cols]="puzzleCols">
-                    @for (char of puzzleControls.buttons; track $index; let i = $index) {
-                      <app-character-button
-                        [character]="char" [isCorrect]="puzzleControls.buttonCorrects[i]"
-                        (correctPress)="onCharacterButtonPress($event)">
-                      </app-character-button>
-                    }
-                  </div>
-                </div>
+              @if (practiceType === type.Puzzle) {
+                <app-vocab-puzzle
+                  [word]="currentQuestion().word"
+                  [questionIndex]="questionIndex"
+                  (solved)="speak()"
+                  (completed)="onPuzzleCompleted($event)">
+                </app-vocab-puzzle>
               }
             </ion-col>
             <ion-col size="12" size-sm="12" size-md="6">

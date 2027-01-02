@@ -20,6 +20,7 @@ import {VirtualKeyboardComponent} from './virtual-keyboard/virtual-keyboard';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {CharacterButtonComponent} from './character-button/character-button.component';
 import {CharacterComponent} from './character/character.component';
+import {VocabPuzzleComponent} from './vocab-puzzle/vocab-puzzle.component';
 import {VocabSelectionComponent} from './vocab-selection/vocab-selection.component';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {ArticleDictationOptionsComponent} from "./article-dictation-options/article-dictation-options.component";
@@ -47,7 +48,7 @@ import {ShareInstallBannerComponent} from './share-install-banner/share-install-
         MemberPracticeHistoryListComponent,
         VocabHistoryListComponent,
         TextInterpretationComponent,
-        VirtualKeyboardComponent, CharacterButtonComponent, CharacterComponent, VocabSelectionComponent, ArticleDictationOptionsComponent, AppHeaderComponent, SectionCardComponent, VocabPracticeTypeModalComponent, VocabPracticeTypeSelectorComponent, VoiceModeSelectorComponent, DictationPreloadComponent, PreloadRowComponent, ShareDictationModalComponent, ShareInstallBannerComponent
+        VirtualKeyboardComponent, CharacterButtonComponent, CharacterComponent, VocabPuzzleComponent, VocabSelectionComponent, ArticleDictationOptionsComponent, AppHeaderComponent, SectionCardComponent, VocabPracticeTypeModalComponent, VocabPracticeTypeSelectorComponent, VoiceModeSelectorComponent, DictationPreloadComponent, PreloadRowComponent, ShareDictationModalComponent, ShareInstallBannerComponent
     ],
     exports: [MemberScoreRankingComponent,
         DictationStatisticsComponent,
@@ -62,7 +63,7 @@ import {ShareInstallBannerComponent} from './share-install-banner/share-install-
         MemberPracticeHistoryListComponent,
         VocabHistoryListComponent,
         TextInterpretationComponent,
-        VirtualKeyboardComponent, CharacterButtonComponent, CharacterComponent, VocabSelectionComponent, ArticleDictationOptionsComponent, AppHeaderComponent, SectionCardComponent, VocabPracticeTypeModalComponent, VocabPracticeTypeSelectorComponent, VoiceModeSelectorComponent, DictationPreloadComponent, ShareDictationModalComponent, ShareInstallBannerComponent
+        VirtualKeyboardComponent, CharacterButtonComponent, CharacterComponent, VocabPuzzleComponent, VocabSelectionComponent, ArticleDictationOptionsComponent, AppHeaderComponent, SectionCardComponent, VocabPracticeTypeModalComponent, VocabPracticeTypeSelectorComponent, VoiceModeSelectorComponent, DictationPreloadComponent, ShareDictationModalComponent, ShareInstallBannerComponent
     ], imports: [IonicModule,
         TranslateModule,
         PipesModule,

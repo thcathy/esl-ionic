@@ -20,35 +20,36 @@ describe('CharacterButtonComponent', () => {
   });
 
   it('click correct button twice only emit event once', () => {
-    const emitSpy = spyOn(component.correctPress, 'emit');
+    const emitSpy = spyOn(component.characterPress, 'emit');
     component.isCorrect = true;
     component.character = 'a';
     component.onClick();
     component.onClick();
     fixture.detectChanges();
-    expect(component.correctPress.emit).toHaveBeenCalledTimes(1);
-    expect(emitSpy.calls.mostRecent().args[0]).toEqual('a');
+    expect(emitSpy).toHaveBeenCalledOnceWith({ character: 'a', correct: true });
   });
 
-  it('click correct button sets state to correct and emits character', () => {
-    const emitSpy = spyOn(component.correctPress, 'emit');
+  it('click correct button sets state to correct and emits correct press event', () => {
+    const emitSpy = spyOn(component.characterPress, 'emit');
     component.isCorrect = true;
     component.character = 'x';
     component.onClick();
     expect(component.state).toEqual('correct');
-    expect(emitSpy).toHaveBeenCalledOnceWith('x');
+    expect(emitSpy).toHaveBeenCalledOnceWith({ character: 'x', correct: true });
   });
 
-  it('click wrong button sets state to wrong and does not emit', () => {
-    const emitSpy = spyOn(component.correctPress, 'emit');
+  it('click wrong button sets state to wrong, emits wrong press event, and guards rapid taps', () => {
+    const emitSpy = spyOn(component.characterPress, 'emit');
     component.isCorrect = false;
+    component.character = 'z';
+    component.onClick();
     component.onClick();
     expect(component.state).toEqual('wrong');
-    expect(emitSpy).not.toHaveBeenCalled();
+    expect(emitSpy).toHaveBeenCalledOnceWith({ character: 'z', correct: false });
   });
 
   it('correct state resets so button can be re-clicked for repeated letters', fakeAsync(() => {
-    const emitSpy = spyOn(component.correctPress, 'emit');
+    const emitSpy = spyOn(component.characterPress, 'emit');
     component.isCorrect = true;
     component.character = 'e';
 
@@ -63,12 +64,17 @@ describe('CharacterButtonComponent', () => {
   }));
 
   it('wrong state resets after timeout so button is clickable again', fakeAsync(() => {
+    const emitSpy = spyOn(component.characterPress, 'emit');
     component.isCorrect = false;
+    component.character = 'q';
 
     component.onClick();
     expect(component.state).toEqual('wrong');
 
     tick(200);
     expect(component.state).toEqual('');
+
+    component.onClick();
+    expect(emitSpy).toHaveBeenCalledTimes(2);
   }));
 });

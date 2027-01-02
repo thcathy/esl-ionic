@@ -2,10 +2,11 @@ import {Component, ViewChild} from '@angular/core';
 import {IonInput} from '@ionic/angular';
 import {of, Subject} from 'rxjs';
 import {mergeMap, tap} from 'rxjs/operators';
+import {PuzzleResult, VocabPuzzleComponent} from '../../components/vocab-puzzle/vocab-puzzle.component';
 import {VocabPracticeTypeSelectorComponent} from '../../components/vocab-practice-type-selector/vocab-practice-type-selector.component';
 import {VirtualKeyboardComponent, VirtualKeyboardEvent} from '../../components/virtual-keyboard/virtual-keyboard';
 import {DictationPreloadComponent, PreloadResult} from '../../components/dictation-preload/dictation-preload.component';
-import {Dictation, PuzzleControls} from '../../entity/dictation';
+import {Dictation} from '../../entity/dictation';
 import {VocabPractice} from '../../entity/voacb-practice';
 import {VocabPracticeHistory} from '../../entity/vocab-practice-history';
 import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
@@ -37,6 +38,7 @@ export class DictationPracticePage {
   @ViewChild('preload', { static: true }) preload: DictationPreloadComponent;
   @ViewChild('virtualKeyboard') virtualKeyboard: VirtualKeyboardComponent;
   @ViewChild(VocabPracticeTypeSelectorComponent) paperPlayback?: VocabPracticeTypeSelectorComponent;
+  @ViewChild(VocabPuzzleComponent) puzzle?: VocabPuzzleComponent;
 
   dictation: Dictation;
   showPreload = true;
@@ -47,7 +49,6 @@ export class DictationPracticePage {
   mark = 0;
   histories: VocabPracticeHistory[] = [];
   isKeyboardActive: boolean;
-  puzzleControls: PuzzleControls;
   paperMarking = false;
   paperMarks: Array<boolean | null> = [];
   speak$ = new Subject<boolean>();
@@ -70,17 +71,18 @@ export class DictationPracticePage {
 
   ionViewWillLeave() {
     this.stopPlayback();
+    this.puzzle?.cancel();
   }
 
   clearVariables() {
     this.stopPlayback();
+    this.puzzle?.cancel();
     this.histories = [];
     this.dictation = null;
     this.vocabPractices = [];
     this.questionIndex = 0;
     this.mark = 0;
     this.answer = '';
-    this.puzzleControls = null;
     this.paperMarking = false;
     this.paperMarks = [];
     this.showPreload = true;
@@ -152,14 +154,6 @@ export class DictationPracticePage {
 
   private get paperAutoPlay(): boolean {
     return paperAutoPlayEnabled(this.practiceType, this.dictation?.options);
-  }
-
-  get puzzleCols(): number {
-    const n = this.puzzleControls?.buttons?.length ?? 1;
-    const maxPerRow = 6;
-    if (n <= maxPerRow) return n;
-    const rows = Math.ceil(n / maxPerRow);
-    return Math.ceil(n / rows);
   }
 
   onPracticePlaybackChange(): void {
@@ -273,8 +267,9 @@ export class DictationPracticePage {
 
   submitSpellingAnswer() { this.submitAnswer(() => this.isSpellingCorrect()); }
 
-  finishPuzzleQuestion() {
-    this.submitAnswer(() => true);
+  onPuzzleCompleted(result: PuzzleResult) {
+    this.answer = result.answer;
+    this.submitAnswer(() => result.correct);
   }
 
   submitAnswer(isCorrect: () => boolean) {
@@ -299,9 +294,6 @@ export class DictationPracticePage {
     }
     this.speak();
     this.focusAnswerInput();
-    if (this.practiceType === VocabPracticeType.Puzzle) {
-      this.puzzleControls = this.vocabPracticeService.createPuzzleControls(this.currentQuestion().word);
-    }
   }
 
   private speakPaperQuestion(fromQuestion: boolean): Promise<void> {
@@ -347,15 +339,6 @@ export class DictationPracticePage {
   end = (): boolean => this.questionIndex + 1 >= this.vocabPractices.length;
 
   onKeyPress = (key: string) => this.answer += key;
-
-  onCharacterButtonPress(character: string) {
-    this.vocabPracticeService.receiveAnswer(this.puzzleControls, character);
-    if (this.puzzleControls.isComplete()) {
-      this.puzzleControls.answerState = 'correct';
-      this.speak();
-      setTimeout(() => this.finishPuzzleQuestion(), 3000);
-    }
-  }
 
   onKeyboardEvent(event: VirtualKeyboardEvent) {
     switch (event) {

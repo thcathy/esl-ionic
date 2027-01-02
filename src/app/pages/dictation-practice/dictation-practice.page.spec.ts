@@ -345,6 +345,45 @@ describe('DictationPracticePage', () => {
     });
   });
 
+  describe('Puzzle', () => {
+    beforeEach(() => {
+      component.dictation = { options: { practiceType: VocabPracticeType.Puzzle } } as any;
+      component.vocabPractices = [{ word: 'cat' }, { word: 'dog' }] as any[];
+      component.questionIndex = 0;
+      component.mark = 0;
+      component.histories = [];
+    });
+
+    it('records a correct result, increments mark, and advances on onPuzzleCompleted', () => {
+      component.onPuzzleCompleted({ correct: true, answer: '' });
+
+      expect(component.mark).toBe(1);
+      expect(component.histories.length).toBe(1);
+      expect(component.histories[0].correct).toBeTrue();
+      expect(component.histories[0].answer).toBe('');
+      expect(component.questionIndex).toBe(1);
+    });
+
+    it('records a wrong result with partial answer, keeps mark, and advances on onPuzzleCompleted', () => {
+      component.onPuzzleCompleted({ correct: false, answer: 'c' });
+
+      expect(component.mark).toBe(0);
+      expect(component.histories.length).toBe(1);
+      expect(component.histories[0].correct).toBeFalse();
+      expect(component.histories[0].answer).toBe('c');
+      expect(component.questionIndex).toBe(1);
+    });
+
+    it('cancels the child puzzle timer when leaving the page', () => {
+      const cancelSpy = jasmine.createSpy('cancel');
+      component.puzzle = { cancel: cancelSpy } as any;
+
+      component.ionViewWillLeave();
+
+      expect(cancelSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('speak', () => {
     it('routes to speech service with pronounce url when available', () => {
       component.dictation = { options: { speakPunctuation: true } } as any;
