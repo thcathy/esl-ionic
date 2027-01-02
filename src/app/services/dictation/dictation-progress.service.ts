@@ -1,7 +1,7 @@
-import {HttpClient, HttpErrorResponse} from '@angular/common/http';
+import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {Injectable} from '@angular/core';
-import {from, Observable, of, throwError} from 'rxjs';
-import {catchError, map, switchMap} from 'rxjs/operators';
+import {forkJoin, from, Observable, of, throwError} from 'rxjs';
+import {catchError, map} from 'rxjs/operators';
 import {environment} from '../../../environments/environment';
 import {Dictation} from '../../entity/dictation';
 import {
@@ -93,22 +93,22 @@ export class DictationProgressService {
       );
     }
 
-    return this.http.get<SpringPage<MemberDictationProgressSummaryDto>>(`${this.baseUrl}?page=${page}`).pipe(
-      switchMap(cloudPage =>
-        from(this.localProgress.listInstantEntries()).pipe(
-          map(localInstant => {
-            const cloudItems = (cloudPage.content ?? []).map(mapSummaryDtoToProgress);
-            const hasMore = !cloudPage.last;
-            const items = mergeChronologicalProgress(cloudItems, localInstant, hasMore, previousOldestCloudDate);
-            const oldestCloudDate = cloudItems.length > 0
-              ? cloudItems.reduce((oldest, item) =>
-                  (Date.parse(item.lastPracticeDate) || 0) < (Date.parse(oldest) || 0) ? item.lastPracticeDate : oldest,
-                cloudItems[0].lastPracticeDate)
-              : previousOldestCloudDate;
-            return { items, page, hasMore, oldestCloudDate };
-          }),
-        ),
-      ),
+    const params = new HttpParams().set('page', String(page));
+    return forkJoin({
+      cloudPage: this.http.get<SpringPage<MemberDictationProgressSummaryDto>>(this.baseUrl, { params }),
+      localInstant: from(this.localProgress.listInstantEntries()),
+    }).pipe(
+      map(({ cloudPage, localInstant }) => {
+        const cloudItems = (cloudPage.content ?? []).map(mapSummaryDtoToProgress);
+        const hasMore = !cloudPage.last;
+        const items = mergeChronologicalProgress(cloudItems, localInstant, hasMore, previousOldestCloudDate);
+        const oldestCloudDate = cloudItems.length > 0
+          ? cloudItems.reduce((oldest, item) =>
+              (Date.parse(item.lastPracticeDate) || 0) < (Date.parse(oldest) || 0) ? item.lastPracticeDate : oldest,
+            cloudItems[0].lastPracticeDate)
+          : previousOldestCloudDate;
+        return { items, page, hasMore, oldestCloudDate };
+      }),
     );
   }
 

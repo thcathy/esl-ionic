@@ -20,7 +20,7 @@ import {
 } from './dictation-progress.utils';
 
 describe('dictation-progress.utils', () => {
-  describe('normalizeQuestionKey', () => {
+  describe('question key normalization', () => {
     it('trims, collapses whitespace, and lowercases Vocab keys', () => {
       expect(normalizeQuestionKey('Vocab', '  Ice   Cream\n ')).toBe('ice cream');
       expect(normalizeQuestionKey('Vocab', null)).toBe('');
@@ -31,7 +31,7 @@ describe('dictation-progress.utils', () => {
     });
   });
 
-  describe('truncateText & computeScorePct', () => {
+  describe('answer truncation and score rounding', () => {
     it('truncates strings over maxLength and leaves null/short values intact', () => {
       expect(truncateText('abcdef', 4)).toBe('abcd');
       expect(truncateText('abc', 4)).toBe('abc');
@@ -45,7 +45,7 @@ describe('dictation-progress.utils', () => {
     });
   });
 
-  describe('buildLocalProgressKey', () => {
+  describe('local progress identity keys', () => {
     it('prefers explicit localProgressKey and uses cloud:<id> for saved dictations', () => {
       expect(buildLocalProgressKey({ id: -1, localProgressKey: 'local:abc123' }, 'Vocab')).toBe('local:abc123');
       expect(buildLocalProgressKey({ id: 42 }, 'Vocab')).toBe('cloud:42');
@@ -71,7 +71,7 @@ describe('dictation-progress.utils', () => {
     });
   });
 
-  describe('resolveProgressTitle & snapshot round-trip', () => {
+  describe('titles and lightweight instant snapshots', () => {
     it('uses explicit title when present and falls back to words/article/Quick Dictation', () => {
       expect(resolveProgressTitle({ title: '  Animals  ', vocabs: [{ word: 'cat' }] }, 'Vocab')).toBe('Animals');
       expect(resolveProgressTitle({ vocabs: [{ word: 'a' }, { word: 'b' }, { word: 'c' }, { word: 'd' }] }, 'Vocab')).toBe('a, b, c');
@@ -122,7 +122,7 @@ describe('dictation-progress.utils', () => {
     });
   });
 
-  describe('countLearnt', () => {
+  describe('learnt mastery counting', () => {
     it('deduplicates keys and counts questions meeting the learnt target', () => {
       const questions: Record<string, MemberDictationQuestion> = {
         apple: { key: 'apple', correct: DEFAULT_LEARNT_TARGET, wrong: 0, lastCorrect: true, lastPracticeDate: '' },
@@ -138,7 +138,7 @@ describe('dictation-progress.utils', () => {
     });
   });
 
-  describe('mapDetailDtoToProgress', () => {
+  describe('cloud detail DTO mapping', () => {
     it('maps cloud detail DTO questions into a normalized dictionary', () => {
       const dto: MemberDictationProgressDetailDto = {
         dictationId: 9,
@@ -170,7 +170,7 @@ describe('dictation-progress.utils', () => {
     });
   });
 
-  describe('mergeChronologicalProgress', () => {
+  describe('chronological cloud and local page merging', () => {
     const makeItem = (key: string, iso: string): MemberDictationProgress => ({
       key,
       storage: key.startsWith('cloud:') ? 'cloud' : 'local',

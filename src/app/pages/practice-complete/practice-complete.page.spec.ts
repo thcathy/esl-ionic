@@ -228,6 +228,19 @@ describe('PracticeCompletePage', () => {
       );
     }));
 
+    it('saves Puzzle runs for Generate vocabulary exercises to MemberVocabulary when authenticated', fakeAsync(() => {
+      defaultInput.dictation = TestData.generateDictation();
+      defaultInput.dictation.options = { practiceType: VocabPracticeType.Puzzle };
+      authServiceSpy.isAuthenticated.and.returnValue(true);
+      const params = { 'practiceCompletePageInput': defaultInput };
+      storageSpy.get.and.callFake((param) => params[param]);
+      component.ionViewWillEnter();
+      tick();
+
+      expect(vocabPracticeServiceSpy.saveHistory).toHaveBeenCalledTimes(1);
+      expect(dictationProgressServiceSpy.recordVocabRun).not.toHaveBeenCalled();
+    }));
+
     describe('Write on paper', () => {
       it('saves a Fill-in list with the tick and an empty answer', fakeAsync(() => {
         const histories = [
@@ -349,6 +362,7 @@ describe('PracticeCompletePage', () => {
       expect(restarted.options.practiceType).toEqual(VocabPracticeType.Paper);
       expect(restarted.options.retryWrongWord).toBeFalse();
       expect(restarted.options.vocabPracticeHistories?.length).toEqual(0);
+      expect(restarted.options.practiceQuestionKeys).toBeUndefined();
     }));
 
     it('restarts an instant dictation on Retry Incorrect with only this run histories and selected practice type without saving', fakeAsync(() => {

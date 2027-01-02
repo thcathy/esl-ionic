@@ -45,6 +45,8 @@ export interface RecordLocalRunParams {
 
 @Injectable({ providedIn: 'root' })
 export class LocalDictationProgressService {
+  private writeQueue: Promise<unknown> = Promise.resolve();
+
   constructor(private storage: StorageService) {}
 
   async listAll(): Promise<MemberDictationProgress[]> {
@@ -66,7 +68,21 @@ export class LocalDictationProgressService {
     return this.getByKey(`cloud:${dictationId}`);
   }
 
-  async recordRun(params: RecordLocalRunParams): Promise<MemberDictationProgress> {
+  recordRun(params: RecordLocalRunParams): Promise<MemberDictationProgress> {
+    return this.enqueueWrite(() => this.performRecordRun(params));
+  }
+
+  deleteByKey(key: string): Promise<void> {
+    return this.enqueueWrite(async () => {
+      const entries = await this.readEntries();
+      const filtered = entries.filter(entry => entry.key !== key);
+      if (filtered.length !== entries.length) {
+        await this.writeEntries(filtered);
+      }
+    });
+  }
+
+  private async performRecordRun(params: RecordLocalRunParams): Promise<MemberDictationProgress> {
     const { dictation, dictationType, practiceType } = params;
     const nowIso = (params.now ?? new Date()).toISOString();
 
@@ -80,6 +96,10 @@ export class LocalDictationProgressService {
         };
       })
       .filter(q => q.key.length > 0);
+
+    if (normalizedQuestions.length === 0) {
+      throw new Error('At least one non-blank questionKey is required');
+    }
 
     const runCorrect = normalizedQuestions.filter(q => q.correct).length;
     const runWrong = normalizedQuestions.length - runCorrect;
@@ -115,6 +135,16 @@ export class LocalDictationProgressService {
       },
     ].slice(-MAX_RECENT_SCORES);
 
+    let snapshot = isCloudRef ? undefined : buildLocalSnapshot(dictation, dictationType);
+    if (!isCloudRef && existing?.snapshot) {
+      const incomingEmpty = dictationType === 'Article'
+        ? !(snapshot?.article ?? '').trim()
+        : !(snapshot?.vocabs?.length);
+      if (incomingEmpty) {
+        snapshot = existing.snapshot;
+      }
+    }
+
     const entry: MemberDictationProgress = {
       key,
       storage: 'local',
@@ -129,7 +159,7 @@ export class LocalDictationProgressService {
       lastScorePct: runScorePct,
       recentScores,
       questions,
-      snapshot: isCloudRef ? undefined : buildLocalSnapshot(dictation, dictationType),
+      snapshot,
     };
 
     const nextEntries = existingIndex >= 0
@@ -141,12 +171,13 @@ export class LocalDictationProgressService {
     return entry;
   }
 
-  async deleteByKey(key: string): Promise<void> {
-    const entries = await this.readEntries();
-    const filtered = entries.filter(entry => entry.key !== key);
-    if (filtered.length !== entries.length) {
-      await this.writeEntries(filtered);
-    }
+  private enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.writeQueue.then(task, task);
+    this.writeQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
   }
 
   toDictation(entry: MemberDictationProgress): Dictation {

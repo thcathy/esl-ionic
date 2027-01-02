@@ -78,8 +78,9 @@ describe('LocalDictationProgressService', () => {
     });
 
     const reopened = service.toDictation(first);
+    reopened.options = { ...reopened.options, practiceQuestionKeys: ['banana'] };
     await service.recordRun({
-      dictation: { ...reopened, vocabs: [{ word: 'banana' }] },
+      dictation: reopened,
       dictationType: 'Vocab',
       practiceType: VocabPracticeType.Paper,
       questions: [{ questionKey: 'banana', correct: true, lastAnswer: '' }],
@@ -92,6 +93,7 @@ describe('LocalDictationProgressService', () => {
     expect(entries[0].totalAttempt).toBe(2);
     expect(entries[0].questions?.['banana']?.correct).toBe(1);
     expect(entries[0].questions?.['banana']?.wrong).toBe(1);
+    expect(entries[0].snapshot?.vocabs).toEqual(['apple', 'banana', 'cat']);
   });
 
   it('separates instant entries from guest cloud-dictation entries', async () => {
@@ -148,6 +150,17 @@ describe('LocalDictationProgressService', () => {
     expect((await service.listAll()).length).toBe(1);
 
     await service.deleteByKey(saved.key);
+    expect(await service.listAll()).toEqual([]);
+  });
+
+  it('rejects runs whose question keys are all blank without polluting storage', async () => {
+    await expectAsync(service.recordRun({
+      dictation: instantVocab(['sun']),
+      dictationType: 'Vocab',
+      practiceType: VocabPracticeType.Spell,
+      questions: [{ questionKey: '   ', correct: true }],
+    })).toBeRejectedWithError('At least one non-blank questionKey is required');
+
     expect(await service.listAll()).toEqual([]);
   });
 });
