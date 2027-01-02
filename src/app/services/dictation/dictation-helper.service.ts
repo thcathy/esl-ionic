@@ -103,7 +103,7 @@ export class DictationHelper {
         .map(h => h.question.word);
     }
     const allWords = (dictation.vocabs ?? []).map(v => v.word);
-    const filterKeys = dictation.options?.practiceQuestionKeys;
+    const filterKeys = dictation.options?.questionsToPractice;
     if (filterKeys?.length) {
       const allowed = new Set(filterKeys.map(k => normalizeQuestionKey('Vocab', k)).filter(Boolean));
       const filtered = allWords.filter(w => allowed.has(normalizeQuestionKey('Vocab', w)));

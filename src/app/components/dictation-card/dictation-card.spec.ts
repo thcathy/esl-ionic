@@ -225,20 +225,20 @@ describe('DictationCardComponent', () => {
       expect(uiOptionsService.saveOption).toHaveBeenCalledWith(UIOptionsService.keys.vocabPracticeType, VocabPracticeType.Paper);
     }));
 
-    it('clears practiceQuestionKeys and retryWrongWord when starting a full run', () => {
+    it('clears questionsToPractice and retryWrongWord when starting a full run', () => {
       spyOn(uiOptionsService, 'saveOption').and.returnValue(Promise.resolve());
       component.dictation = {
         ...TestData.fillInDictation(),
         options: {
           practiceType: VocabPracticeType.Spell,
-          practiceQuestionKeys: ['apple'],
+          questionsToPractice: ['apple'],
           retryWrongWord: true,
           vocabPracticeHistories: [{ correct: false, question: { word: 'apple' } }],
         },
       };
 
       component.startVocabDictation(VocabPracticeType.Spell);
-      expect(component.dictation.options.practiceQuestionKeys).toBeUndefined();
+      expect(component.dictation.options.questionsToPractice).toBeUndefined();
       expect(component.dictation.options.retryWrongWord).toBeFalse();
       expect(component.dictation.options.vocabPracticeHistories).toEqual([]);
 
@@ -246,13 +246,13 @@ describe('DictationCardComponent', () => {
         ...dictation1,
         options: {
           practiceType: VocabPracticeType.Spell,
-          practiceQuestionKeys: ['I go to school.'],
+          questionsToPractice: ['I go to school.'],
           retryWrongWord: true,
           vocabPracticeHistories: [{ correct: false, question: { word: 'x' } }],
         },
       };
       component.startArticleDictation();
-      expect(component.dictation.options.practiceQuestionKeys).toBeUndefined();
+      expect(component.dictation.options.questionsToPractice).toBeUndefined();
       expect(component.dictation.options.retryWrongWord).toBeFalse();
       expect(component.dictation.options.vocabPracticeHistories).toEqual([]);
     });

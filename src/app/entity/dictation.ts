@@ -49,7 +49,7 @@ export namespace Dictations {
     pauseSeconds?: number;
     retryWrongWord?: boolean = false;
     vocabPracticeHistories?: VocabPracticeHistory[];
-    practiceQuestionKeys?: string[];
+    questionsToPractice?: string[];
     voiceMode?: string;
     caseSensitiveSentence?: boolean = false;
     checkPunctuation?: boolean = false;

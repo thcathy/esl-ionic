@@ -138,7 +138,7 @@ export class ArticleDictationPage {
       this.dictation.article,
       this.articleDictationService.sentenceLengthOptionsToValue(this.dictation.sentenceLength)
     );
-    const filterKeys = this.dictation?.options?.practiceQuestionKeys;
+    const filterKeys = this.dictation?.options?.questionsToPractice;
     if (filterKeys?.length) {
       const allowed = new Set(filterKeys.map(k => normalizeQuestionKey('Article', k)).filter(Boolean));
       const filtered = this.sentences.filter(s => allowed.has(normalizeQuestionKey('Article', s)));

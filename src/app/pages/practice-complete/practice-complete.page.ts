@@ -201,7 +201,7 @@ export class PracticeCompletePage implements OnInit {
       practiceType : type,
       retryWrongWord: retryWrongWord,
       vocabPracticeHistories: retryWrongWord ? this.histories : [],
-      practiceQuestionKeys: undefined,
+      questionsToPractice: undefined,
     };
     void this.navigationService.retryDictation(d);
   }

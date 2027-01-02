@@ -33,13 +33,13 @@ describe('ArticleDictationPage', () => {
     expect(component).toBeTruthy();
   });
 
-  describe('practiceQuestionKeys filtering', () => {
-    it('filters divided sentences by normalized practiceQuestionKeys and falls back to all when none match', async () => {
+  describe('questionsToPractice filtering', () => {
+    it('filters divided sentences by normalized questionsToPractice and falls back to all when none match', async () => {
       const storageGet = component.storage.get as jasmine.Spy;
       storageGet.and.resolveTo({
         article: 'First sentence. Second sentence.',
         sentenceLength: 'Short',
-        options: { practiceQuestionKeys: ['  Second   sentence. '] },
+        options: { questionsToPractice: ['  Second   sentence. '] },
       });
       spyOn(component.speechService, 'getVoiceMode').and.resolveTo('local');
       spyOn(component.articleDictationService, 'divideToSentences').and.returnValue(['First sentence.', 'Second sentence.']);
@@ -51,7 +51,7 @@ describe('ArticleDictationPage', () => {
       storageGet.and.resolveTo({
         article: 'First sentence. Second sentence.',
         sentenceLength: 'Short',
-        options: { practiceQuestionKeys: ['Missing sentence.'] },
+        options: { questionsToPractice: ['Missing sentence.'] },
       });
       await component.init();
       expect(component.sentences).toEqual(['First sentence.', 'Second sentence.']);

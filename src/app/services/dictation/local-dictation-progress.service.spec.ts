@@ -78,7 +78,7 @@ describe('LocalDictationProgressService', () => {
     });
 
     const reopened = service.toDictation(first);
-    reopened.options = { ...reopened.options, practiceQuestionKeys: ['banana'] };
+    reopened.options = { ...reopened.options, questionsToPractice: ['banana'] };
     await service.save({
       dictation: reopened,
       dictationType: 'Vocab',

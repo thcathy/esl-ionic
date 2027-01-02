@@ -246,7 +246,7 @@ describe('ArticleDictationCompletePage', () => {
         ...dictation1,
         id: -1,
         source: Dictations.Source.FillIn,
-        options: { practiceType: VocabPracticeType.Spell, practiceQuestionKeys: ['I go to school.'] },
+        options: { practiceType: VocabPracticeType.Spell, questionsToPractice: ['I go to school.'] },
       };
       const params = {
         'dictation': instant,
@@ -271,7 +271,7 @@ describe('ArticleDictationCompletePage', () => {
       expect(navigationServiceSpy.retryDictation).toHaveBeenCalledTimes(1);
       const restarted = <Dictation>navigationServiceSpy.retryDictation.calls.mostRecent().args[0];
       expect(restarted.options.practiceType).toEqual(VocabPracticeType.Paper);
-      expect(restarted.options.practiceQuestionKeys).toBeUndefined();
+      expect(restarted.options.questionsToPractice).toBeUndefined();
     });
   });
 });

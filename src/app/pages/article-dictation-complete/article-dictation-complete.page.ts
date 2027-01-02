@@ -145,7 +145,7 @@ export class ArticleDictationCompletePage implements OnInit {
   openDictation(d: Dictation) {
     if (this.loader) this.loader.dismiss();
     if (d?.options) {
-      d.options.practiceQuestionKeys = undefined;
+      d.options.questionsToPractice = undefined;
     }
     void this.navigationService.retryDictation(d);
   }

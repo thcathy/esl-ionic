@@ -362,7 +362,7 @@ describe('PracticeCompletePage', () => {
       expect(restarted.options.practiceType).toEqual(VocabPracticeType.Paper);
       expect(restarted.options.retryWrongWord).toBeFalse();
       expect(restarted.options.vocabPracticeHistories?.length).toEqual(0);
-      expect(restarted.options.practiceQuestionKeys).toBeUndefined();
+      expect(restarted.options.questionsToPractice).toBeUndefined();
     }));
 
     it('restarts an instant dictation on Retry Incorrect with only this run histories and selected practice type without saving', fakeAsync(() => {
