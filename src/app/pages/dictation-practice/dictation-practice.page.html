@@ -128,8 +128,6 @@
                     <div
                       class="puzzle-chances"
                       [class.is-last-chance]="puzzleChancesRemaining === 1"
-                      [class.is-wrong-odd]="puzzleWrongCount > 0 && puzzleWrongCount % 2 === 1"
-                      [class.is-wrong-even]="puzzleWrongCount > 0 && puzzleWrongCount % 2 === 0"
                       role="status"
                       aria-live="polite"
                       [attr.aria-label]="'Puzzle.ChancesRemainingAria' | translate:{ remaining: puzzleChancesRemaining, total: maxPuzzleChances }">
