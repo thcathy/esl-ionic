@@ -17,101 +17,6 @@
   max-width: 850px;
 }
 
-.puzzle-div {
-  padding: 8px 0;
-}
-
-.puzzle-chances-wrap {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 16px;
-}
-
-.puzzle-chances {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
-  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.25);
-  font-size: 0.95rem;
-  line-height: 1;
-  transition: background-color 180ms ease, border-color 180ms ease;
-
-  &.is-last-chance {
-    background: rgba(var(--ion-color-danger-rgb), 0.08);
-    border-color: rgba(var(--ion-color-danger-rgb), 0.55);
-  }
-}
-
-.puzzle-chance-slot {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.puzzle-chance-heart {
-  &.is-active {
-    color: var(--ffs-error-accent);
-  }
-
-  &.is-cracking {
-    position: absolute;
-    inset: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    color: var(--ion-color-danger);
-    animation: puzzle-heart-crack-out 500ms ease-out forwards;
-  }
-
-  &.is-lost {
-    color: rgba(var(--ion-color-medium-rgb), 0.55);
-    animation: puzzle-heart-lost-in 500ms ease-out forwards;
-  }
-}
-
-@keyframes puzzle-heart-crack-out {
-  0%, 75% { opacity: 1; }
-  100%    { opacity: 0; }
-}
-
-@keyframes puzzle-heart-lost-in {
-  0%, 75% { opacity: 0; }
-  100%    { opacity: 1; }
-}
-
-.puzzle-chances-label {
-  font-size: 0.78rem;
-  line-height: 1;
-  font-weight: 700;
-  color: var(--ion-color-danger);
-  margin-left: 2px;
-}
-
-.puzzle-slots {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 2px;
-  margin-bottom: 16px;
-}
-
-.puzzle-buttons {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 6), max-content);
-  justify-content: center;
-  align-items: center;
-  gap: 2px;
-  min-height: 64px;
-}
-
 .answer-container {
   padding: 8px 0;
 
@@ -141,13 +46,5 @@
 @include bp.phone {
   .question-content {
     font-size: 1.2rem;
-  }
-
-  .puzzle-chances-wrap {
-    margin-bottom: 12px;
-  }
-
-  .puzzle-slots {
-    margin-bottom: 12px;
   }
 }

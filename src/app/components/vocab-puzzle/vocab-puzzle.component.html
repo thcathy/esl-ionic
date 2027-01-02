@@ -1,0 +1,44 @@
+@if (controls != null) {
+  <div class="puzzle-div">
+    <div class="puzzle-chances-wrap">
+      <div
+        class="puzzle-chances"
+        [class.is-last-chance]="chancesRemaining === 1"
+        role="status"
+        aria-live="polite"
+        [attr.aria-label]="'Puzzle.ChancesRemainingAria' | translate:{ remaining: chancesRemaining, total: maxChances }">
+        @for (slot of chanceSlots; track slot) {
+          @if (slot < chancesRemaining) {
+            <fa-icon
+              class="puzzle-chance-heart is-active"
+              [icon]="['fas', 'heart']"
+              aria-hidden="true">
+            </fa-icon>
+          } @else {
+            <span class="puzzle-chance-slot" aria-hidden="true">
+              <fa-icon class="puzzle-chance-heart is-lost" [icon]="['far', 'heart']"></fa-icon>
+              <fa-icon class="puzzle-chance-heart is-cracking" [icon]="['fas', 'heart-crack']"></fa-icon>
+            </span>
+          }
+        }
+        @if (chancesRemaining === 1) {
+          <span class="puzzle-chances-label">{{ 'Puzzle.ChancesLeftOne' | translate }}</span>
+        }
+      </div>
+    </div>
+    <div class="puzzle-slots">
+      @for (char of controls.answers; track $index) {
+        <app-character
+          [character]="char" [state]="controls.answerState"></app-character>
+      }
+    </div>
+    <div class="puzzle-buttons" [style.--cols]="cols">
+      @for (char of controls.buttons; track questionIndex + '-' + $index; let i = $index) {
+        <app-character-button
+          [character]="char" [isCorrect]="controls.buttonCorrects[i]"
+          (characterPress)="onCharacterPress($event)">
+        </app-character-button>
+      }
+    </div>
+  </div>
+}
