@@ -42,7 +42,7 @@ export function hashProgressInput(input: string): string {
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
   for (let i = 0; i < input.length; i++) {
-    const code = input.charCodeAt(i);
+    const code = input.codePointAt(i) ?? 0;
     h1 ^= code;
     h1 = Math.imul(h1, 0x01000193);
     h2 ^= code + i;
@@ -61,12 +61,14 @@ export function buildLocalProgressKey(dictation: Dictation, type: DictationType)
   if (type === 'Article') {
     const sentenceLength = dictation.sentenceLength ?? '';
     const article = normalizeQuestionKey('Article', dictation.article);
-    return `local:${hashProgressInput(`Article:${sentenceLength}:${article}`)}`;
+    const hash = hashProgressInput(`Article:${sentenceLength}:${article}`);
+    return `local:${hash}`;
   }
   const normalizedWords = (dictation.vocabs ?? [])
     .map(v => normalizeQuestionKey('Vocab', v?.word))
     .filter(w => w.length > 0);
-  return `local:${hashProgressInput(`Vocab:${normalizedWords.join('\n')}`)}`;
+  const hash = hashProgressInput(`Vocab:${normalizedWords.join('\n')}`);
+  return `local:${hash}`;
 }
 
 export function resolveProgressTitle(dictation: Dictation, type: DictationType): string {
@@ -168,15 +170,15 @@ export function countLearnt(
 
 export function toIsoDate(value: string | number | Date | null | undefined): string {
   if (value instanceof Date) {
-    return isNaN(value.getTime()) ? new Date(0).toISOString() : value.toISOString();
+    return Number.isNaN(value.getTime()) ? new Date(0).toISOString() : value.toISOString();
   }
   if (typeof value === 'number') {
     const date = new Date(value);
-    return isNaN(date.getTime()) ? new Date(0).toISOString() : date.toISOString();
+    return Number.isNaN(date.getTime()) ? new Date(0).toISOString() : date.toISOString();
   }
   if (typeof value === 'string' && value.trim().length > 0) {
     const date = new Date(value);
-    return isNaN(date.getTime()) ? value : date.toISOString();
+    return Number.isNaN(date.getTime()) ? value : date.toISOString();
   }
   return new Date(0).toISOString();
 }

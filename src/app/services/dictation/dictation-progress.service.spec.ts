@@ -186,7 +186,7 @@ describe('DictationProgressService', () => {
     authSpy.isAuthenticated.and.returnValue(false);
     localSpy.listAll.and.resolveTo(Array.from({ length: 25 }, (_, i) => sampleLocal(`local:${i}`, '2027-01-01T00:00:00.000Z')));
     const guestPage0 = await firstValueFrom(service.listPage(0));
-    expect(guestPage0.items.length).toBe(20);
+    expect(guestPage0.items).toHaveSize(20);
     expect(guestPage0.hasMore).toBeTrue();
   });
 

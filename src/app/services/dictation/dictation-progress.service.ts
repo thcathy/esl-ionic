@@ -39,10 +39,10 @@ export class DictationProgressService {
   private readonly baseUrl = environment.apiHost + '/member/dictation/progress';
 
   constructor(
-    private http: HttpClient,
-    private authService: FFSAuthService,
-    private dictationHelper: DictationHelper,
-    private localProgress: LocalDictationProgressService,
+    private readonly http: HttpClient,
+    private readonly authService: FFSAuthService,
+    private readonly dictationHelper: DictationHelper,
+    private readonly localProgress: LocalDictationProgressService,
   ) {}
 
   recordVocabRun(

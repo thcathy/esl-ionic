@@ -50,11 +50,11 @@ describe('LocalDictationProgressService', () => {
     }
 
     const entries = await service.listAll();
-    expect(entries.length).toBe(1);
+    expect(entries).toHaveSize(1);
     const entry = entries[0];
     expect(entry.totalAttempt).toBe(6);
     expect(entry.lastPracticeType).toBe(VocabPracticeType.Puzzle);
-    expect(entry.recentScores.length).toBe(MAX_RECENT_SCORES);
+    expect(entry.recentScores).toHaveSize(MAX_RECENT_SCORES);
     expect(entry.questions?.['apple']?.correct).toBe(6);
     expect(entry.questions?.['apple']?.wrong).toBe(0);
     expect(entry.questions?.['banana']?.correct).toBe(3);
@@ -88,7 +88,7 @@ describe('LocalDictationProgressService', () => {
     });
 
     const entries = await service.listAll();
-    expect(entries.length).toBe(1);
+    expect(entries).toHaveSize(1);
     expect(entries[0].key).toBe(first.key);
     expect(entries[0].totalAttempt).toBe(2);
     expect(entries[0].questions?.['banana']?.correct).toBe(1);
@@ -110,9 +110,9 @@ describe('LocalDictationProgressService', () => {
       questions: [{ questionKey: 'fish', correct: true }],
     });
 
-    expect((await service.listAll()).length).toBe(2);
+    expect(await service.listAll()).toHaveSize(2);
     const instantOnly = await service.listInstantEntries();
-    expect(instantOnly.length).toBe(1);
+    expect(instantOnly).toHaveSize(1);
     expect(instantOnly[0].dictationId).toBeUndefined();
 
     const cloudRef = await service.getByDictationId(99);
@@ -132,7 +132,7 @@ describe('LocalDictationProgressService', () => {
     }
 
     const entries = await service.listAll();
-    expect(entries.length).toBe(LOCAL_PROGRESS_MAX_ENTRIES);
+    expect(entries).toHaveSize(LOCAL_PROGRESS_MAX_ENTRIES);
     expect(entries[0].title).toBe(`word-${LOCAL_PROGRESS_MAX_ENTRIES + 4}`);
     expect(entries.some(e => e.title === 'word-0')).toBeFalse();
   });
@@ -147,7 +147,7 @@ describe('LocalDictationProgressService', () => {
       practiceType: VocabPracticeType.Spell,
       questions: [{ questionKey: 'sun', correct: true }],
     });
-    expect((await service.listAll()).length).toBe(1);
+    expect(await service.listAll()).toHaveSize(1);
 
     await service.deleteByKey(saved.key);
     expect(await service.listAll()).toEqual([]);
