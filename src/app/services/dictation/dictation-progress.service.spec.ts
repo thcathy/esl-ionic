@@ -192,7 +192,7 @@ describe('DictationProgressService', () => {
 
   it('returns null on 404 detail and routes delete to cloud or local storage', async () => {
     authSpy.isAuthenticated.and.returnValue(true);
-    const detailPromise = firstValueFrom(service.getDetail(404));
+    const detailPromise = firstValueFrom(service.getProgressByDictationId(404));
     const detailReq = httpMock.expectOne(`${baseUrl}/404`);
     detailReq.flush('Not found', { status: 404, statusText: 'Not Found' } as Partial<HttpErrorResponse> as any);
     expect(await detailPromise).toBeNull();

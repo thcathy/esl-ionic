@@ -112,7 +112,7 @@ export class DictationProgressService {
     );
   }
 
-  getDetail(dictationId: number): Observable<MemberDictationProgress | null> {
+  getProgressByDictationId(dictationId: number): Observable<MemberDictationProgress | null> {
     if (!this.authService.isAuthenticated()) {
       return from(this.localProgress.getByDictationId(dictationId));
     }
@@ -122,9 +122,9 @@ export class DictationProgressService {
     );
   }
 
-  getProgressForDictation(dictation: Dictation): Observable<MemberDictationProgress | null> {
+  getProgressByDictation(dictation: Dictation): Observable<MemberDictationProgress | null> {
     if (dictation.id != null && dictation.id > 0) {
-      return this.getDetail(dictation.id);
+      return this.getProgressByDictationId(dictation.id);
     }
     const type: DictationType = this.dictationHelper.isSentenceDictation(dictation) ? 'Article' : 'Vocab';
     return from(this.localProgress.getByKey(buildLocalProgressKey(dictation, type)));
