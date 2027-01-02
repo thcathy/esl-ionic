@@ -24,7 +24,7 @@
 .puzzle-chances-wrap {
   display: flex;
   justify-content: center;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
 .puzzle-chances {
@@ -42,11 +42,11 @@
   transition: background-color 180ms ease, border-color 180ms ease;
 
   &.is-wrong-odd {
-    animation: puzzle-chances-wrong-odd 380ms ease-out;
+    animation: puzzle-chances-wrong-odd 400ms ease-out;
   }
 
   &.is-wrong-even {
-    animation: puzzle-chances-wrong-even 380ms ease-out;
+    animation: puzzle-chances-wrong-even 400ms ease-out;
   }
 
   &.is-last-chance {
@@ -87,25 +87,27 @@
 
 @keyframes puzzle-chances-wrong-odd {
   0%   { transform: translateX(0); background: rgba(var(--ion-color-danger-rgb), 0.14); border-color: rgba(var(--ion-color-danger-rgb), 0.65); }
-  20%  { transform: translateX(-4px); }
-  45%  { transform: translateX(4px); background: rgba(var(--ion-color-danger-rgb), 0.12); border-color: rgba(var(--ion-color-danger-rgb), 0.60); }
-  70%  { transform: translateX(-2.5px); }
+  25%  { transform: translateX(-7px); }
+  50%  { transform: translateX(7px); background: rgba(var(--ion-color-danger-rgb), 0.12); border-color: rgba(var(--ion-color-danger-rgb), 0.60); }
+  75%  { transform: translateX(-4px); }
   100% { transform: translateX(0); }
 }
 
 @keyframes puzzle-chances-wrong-even {
   0%   { transform: translateX(0); background: rgba(var(--ion-color-danger-rgb), 0.14); border-color: rgba(var(--ion-color-danger-rgb), 0.65); }
-  20%  { transform: translateX(-4px); }
-  45%  { transform: translateX(4px); background: rgba(var(--ion-color-danger-rgb), 0.12); border-color: rgba(var(--ion-color-danger-rgb), 0.60); }
-  70%  { transform: translateX(-2.5px); }
+  25%  { transform: translateX(-7px); }
+  50%  { transform: translateX(7px); background: rgba(var(--ion-color-danger-rgb), 0.12); border-color: rgba(var(--ion-color-danger-rgb), 0.60); }
+  75%  { transform: translateX(-4px); }
   100% { transform: translateX(0); }
 }
 
 @keyframes puzzle-heart-crack {
-  0%   { transform: scale(1) rotate(0deg); }
-  28%  { transform: scale(1.32) rotate(-10deg); }
-  62%  { transform: scale(1.12) rotate(9deg); }
-  100% { transform: scale(0.88) rotate(0deg); }
+  0%   { transform: translateX(0) scale(1) rotate(0deg); }
+  20%  { transform: translateX(-6px) scale(1.32) rotate(-12deg); }
+  45%  { transform: translateX(6px) scale(1.22) rotate(10deg); }
+  70%  { transform: translateX(-4px) scale(1.06) rotate(-6deg); }
+  88%  { transform: translateX(2px) scale(0.94) rotate(3deg); }
+  100% { transform: translateX(0) scale(0.88) rotate(0deg); }
 }
 
 @keyframes puzzle-heart-pulse {
@@ -128,7 +130,7 @@
   justify-content: center;
   align-items: center;
   gap: 2px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .puzzle-buttons {
@@ -171,7 +173,11 @@
     font-size: 1.2rem;
   }
 
+  .puzzle-chances-wrap {
+    margin-bottom: 12px;
+  }
+
   .puzzle-slots {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
 }
