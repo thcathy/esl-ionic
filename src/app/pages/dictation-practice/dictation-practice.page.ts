@@ -48,8 +48,8 @@ export class DictationPracticePage {
   mark = 0;
   histories: VocabPracticeHistory[] = [];
   isKeyboardActive: boolean;
-  readonly maxPuzzleWrong = 5;
-  readonly puzzleTrySlots = Array.from({ length: this.maxPuzzleWrong }, (_, i) => i);
+  readonly maxPuzzleChances = 5;
+  readonly puzzleChanceSlots = Array.from({ length: this.maxPuzzleChances }, (_, i) => i);
   puzzleControls: PuzzleControls;
   puzzleWrongCount = 0;
   private puzzleCompleteTimer?: ReturnType<typeof setTimeout>;
@@ -356,8 +356,8 @@ export class DictationPracticePage {
 
   onKeyPress = (key: string) => this.answer += key;
 
-  get puzzleTriesRemaining(): number {
-    return Math.max(0, this.maxPuzzleWrong - this.puzzleWrongCount);
+  get puzzleChancesRemaining(): number {
+    return Math.max(0, this.maxPuzzleChances - this.puzzleWrongCount);
   }
 
   onCharacterButtonPress(event: CharacterPressEvent) {
@@ -366,7 +366,7 @@ export class DictationPracticePage {
     }
     if (!event.correct) {
       this.puzzleWrongCount++;
-      if (this.puzzleWrongCount >= this.maxPuzzleWrong) {
+      if (this.puzzleWrongCount >= this.maxPuzzleChances) {
         this.answer = this.puzzleControls.answers.slice(0, this.puzzleControls.counter).join('');
         this.submitAnswer(() => false);
       }

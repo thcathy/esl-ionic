@@ -324,6 +324,6 @@
   "ShareInstallBanner.Title": "同一個帳戶，網頁和手機都能用。隨時可以在任何地方練習。",
   "ShareInstallBanner.Region": "網頁和手機",
   "Fail to save practice history": "未能儲存練習記錄。",
-  "Puzzle.TriesLeftOne": "還剩 1 次機會",
-  "Puzzle.TriesRemainingAria": "還剩 {{remaining}} 次機會（共 {{total}} 次）"
+  "Puzzle.ChancesLeftOne": "還剩 1 次機會",
+  "Puzzle.ChancesRemainingAria": "還剩 {{remaining}} 次機會（共 {{total}} 次）"
 }

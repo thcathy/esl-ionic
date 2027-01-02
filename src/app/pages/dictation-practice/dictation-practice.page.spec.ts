@@ -387,7 +387,7 @@ describe('DictationPracticePage', () => {
         component.onCharacterButtonPress({ character: 'x', correct: false });
       }
       expect(component.puzzleWrongCount).toBe(4);
-      expect(component.puzzleTriesRemaining).toBe(1);
+      expect(component.puzzleChancesRemaining).toBe(1);
       expect(component.questionIndex).toBe(0);
 
       component.onCharacterButtonPress({ character: 'c', correct: true });
@@ -399,16 +399,16 @@ describe('DictationPracticePage', () => {
       expect(component.histories[0].correct).toBeTrue();
       expect(component.questionIndex).toBe(1);
       expect(component.puzzleWrongCount).toBe(0);
-      expect(component.puzzleTriesRemaining).toBe(5);
+      expect(component.puzzleChancesRemaining).toBe(5);
     }));
 
-    it('marks the word wrong with partial answer, advances immediately on the 5th wrong tap, and resets tries', () => {
+    it('marks the word wrong with partial answer, advances immediately on the 5th wrong tap, and resets chances', () => {
       component.onCharacterButtonPress({ character: 'c', correct: true });
       for (let i = 0; i < 4; i++) {
         component.onCharacterButtonPress({ character: 'x', correct: false });
       }
       expect(component.questionIndex).toBe(0);
-      expect(component.puzzleTriesRemaining).toBe(1);
+      expect(component.puzzleChancesRemaining).toBe(1);
 
       component.onCharacterButtonPress({ character: 'z', correct: false });
 
@@ -418,7 +418,7 @@ describe('DictationPracticePage', () => {
       expect(component.histories[0].answer).toBe('c');
       expect(component.questionIndex).toBe(1);
       expect(component.puzzleWrongCount).toBe(0);
-      expect(component.puzzleTriesRemaining).toBe(5);
+      expect(component.puzzleChancesRemaining).toBe(5);
     });
 
     it('ignores wrong taps during the post-complete delay when puzzle is already complete', fakeAsync(() => {

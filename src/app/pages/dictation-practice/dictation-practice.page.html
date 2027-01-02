@@ -124,24 +124,24 @@
               </div>
               @if (practiceType === type.Puzzle && puzzleControls != null) {
                 <div class="puzzle-div">
-                  <div class="puzzle-tries-wrap">
+                  <div class="puzzle-chances-wrap">
                     <div
-                      class="puzzle-tries"
-                      [class.is-last-try]="puzzleTriesRemaining === 1"
+                      class="puzzle-chances"
+                      [class.is-last-chance]="puzzleChancesRemaining === 1"
                       role="status"
                       aria-live="polite"
-                      [attr.aria-label]="'Puzzle.TriesRemainingAria' | translate:{ remaining: puzzleTriesRemaining, total: maxPuzzleWrong }">
-                      @for (slot of puzzleTrySlots; track slot) {
+                      [attr.aria-label]="'Puzzle.ChancesRemainingAria' | translate:{ remaining: puzzleChancesRemaining, total: maxPuzzleChances }">
+                      @for (slot of puzzleChanceSlots; track slot) {
                         <fa-icon
-                          class="puzzle-try-heart"
-                          [class.is-active]="slot < puzzleTriesRemaining"
-                          [class.is-lost]="slot >= puzzleTriesRemaining"
-                          [icon]="[slot < puzzleTriesRemaining ? 'fas' : 'far', 'heart']"
+                          class="puzzle-chance-heart"
+                          [class.is-active]="slot < puzzleChancesRemaining"
+                          [class.is-lost]="slot >= puzzleChancesRemaining"
+                          [icon]="[slot < puzzleChancesRemaining ? 'fas' : 'far', 'heart']"
                           aria-hidden="true">
                         </fa-icon>
                       }
-                      @if (puzzleTriesRemaining === 1) {
-                        <span class="puzzle-tries-label">{{ 'Puzzle.TriesLeftOne' | translate }}</span>
+                      @if (puzzleChancesRemaining === 1) {
+                        <span class="puzzle-chances-label">{{ 'Puzzle.ChancesLeftOne' | translate }}</span>
                       }
                     </div>
                   </div>

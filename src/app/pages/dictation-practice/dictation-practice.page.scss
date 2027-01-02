@@ -21,13 +21,13 @@
   padding: 8px 0;
 }
 
-.puzzle-tries-wrap {
+.puzzle-chances-wrap {
   display: flex;
   justify-content: center;
   margin-bottom: 10px;
 }
 
-.puzzle-tries {
+.puzzle-chances {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -35,22 +35,22 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--ion-color-light);
-  border: 1px solid var(--ffs-card-border);
+  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.25);
   font-size: 0.95rem;
   line-height: 1;
 
-  &.is-last-try {
+  &.is-last-chance {
     background: rgba(var(--ion-color-danger-rgb), 0.08);
     border-color: rgba(var(--ion-color-danger-rgb), 0.55);
 
-    .puzzle-try-heart.is-active {
+    .puzzle-chance-heart.is-active {
       animation: puzzle-heart-pulse 0.9s ease-in-out infinite;
     }
   }
 }
 
-.puzzle-try-heart {
+.puzzle-chance-heart {
   &.is-active {
     color: var(--ffs-error-accent);
   }
@@ -60,7 +60,7 @@
   }
 }
 
-.puzzle-tries-label {
+.puzzle-chances-label {
   font-size: 0.78rem;
   line-height: 1;
   font-weight: 700;
@@ -74,7 +74,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .puzzle-tries.is-last-try .puzzle-try-heart.is-active {
+  .puzzle-chances.is-last-chance .puzzle-chance-heart.is-active {
     animation: none;
   }
 }

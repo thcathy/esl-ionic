@@ -146,6 +146,6 @@
   "ShareInstallBanner.Title": "Same account on the website and in the app. Practise anytime, anywhere.",
   "ShareInstallBanner.Region": "Website and app",
   "Fail to save practice history": "Could not save practice history.",
-  "Puzzle.TriesLeftOne": "1 try left",
-  "Puzzle.TriesRemainingAria": "{{remaining}} of {{total}} tries left"
+  "Puzzle.ChancesLeftOne": "1 chance left",
+  "Puzzle.ChancesRemainingAria": "{{remaining}} of {{total}} chances left"
 }
