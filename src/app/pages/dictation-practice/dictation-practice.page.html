@@ -128,6 +128,8 @@
                     <div
                       class="puzzle-chances"
                       [class.is-last-chance]="puzzleChancesRemaining === 1"
+                      [class.is-wrong-odd]="puzzleWrongCount > 0 && puzzleWrongCount % 2 === 1"
+                      [class.is-wrong-even]="puzzleWrongCount > 0 && puzzleWrongCount % 2 === 0"
                       role="status"
                       aria-live="polite"
                       [attr.aria-label]="'Puzzle.ChancesRemainingAria' | translate:{ remaining: puzzleChancesRemaining, total: maxPuzzleChances }">
@@ -135,8 +137,9 @@
                         <fa-icon
                           class="puzzle-chance-heart"
                           [class.is-active]="slot < puzzleChancesRemaining"
-                          [class.is-lost]="slot >= puzzleChancesRemaining"
-                          [icon]="[slot < puzzleChancesRemaining ? 'fas' : 'far', 'heart']"
+                          [class.is-cracking]="slot === puzzleCrackingSlot"
+                          [class.is-lost]="slot >= puzzleChancesRemaining && slot !== puzzleCrackingSlot"
+                          [icon]="slot < puzzleChancesRemaining ? ['fas', 'heart'] : (slot === puzzleCrackingSlot ? ['fas', 'heart-crack'] : ['far', 'heart'])"
                           aria-hidden="true">
                         </fa-icon>
                       }

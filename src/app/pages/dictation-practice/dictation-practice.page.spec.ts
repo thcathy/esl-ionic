@@ -379,6 +379,7 @@ describe('DictationPracticePage', () => {
       component.mark = 0;
       component.histories = [];
       component.puzzleWrongCount = 0;
+      component.puzzleCrackingSlot = null;
       component.puzzleControls = buildControls('cat', 0) as any;
     });
 
@@ -400,6 +401,33 @@ describe('DictationPracticePage', () => {
       expect(component.questionIndex).toBe(1);
       expect(component.puzzleWrongCount).toBe(0);
       expect(component.puzzleChancesRemaining).toBe(5);
+      expect(component.puzzleCrackingSlot).toBeNull();
+    }));
+
+    it('cracks the just-lost heart slot on wrong taps and clears after the animation duration', fakeAsync(() => {
+      component.onCharacterButtonPress({ character: 'x', correct: false });
+      expect(component.puzzleCrackingSlot).toBe(4);
+
+      tick(200);
+      component.onCharacterButtonPress({ character: 'y', correct: false });
+      expect(component.puzzleCrackingSlot).toBe(3);
+
+      tick(419);
+      expect(component.puzzleCrackingSlot).toBe(3);
+
+      tick(1);
+      expect(component.puzzleCrackingSlot).toBeNull();
+    }));
+
+    it('clears the cracking heart slot immediately when leaving the page', fakeAsync(() => {
+      component.onCharacterButtonPress({ character: 'x', correct: false });
+      expect(component.puzzleCrackingSlot).toBe(4);
+
+      component.ionViewWillLeave();
+      expect(component.puzzleCrackingSlot).toBeNull();
+
+      tick(500);
+      expect(component.puzzleCrackingSlot).toBeNull();
     }));
 
     it('marks the word wrong with partial answer, advances immediately on the 5th wrong tap, and resets chances', () => {
@@ -419,6 +447,7 @@ describe('DictationPracticePage', () => {
       expect(component.questionIndex).toBe(1);
       expect(component.puzzleWrongCount).toBe(0);
       expect(component.puzzleChancesRemaining).toBe(5);
+      expect(component.puzzleCrackingSlot).toBeNull();
     });
 
     it('ignores wrong taps during the post-complete delay when puzzle is already complete', fakeAsync(() => {
