@@ -1,1 +1,1 @@
-Added Retry Incorrect on Finished Practice for instant word dictations, so you can retry only missed words and use Retry All to restart the full list.
+Puzzle mode now gives 5 chances per word with a heart indicator and automatically moves to the next word after 5 wrong taps. Also improved My Records pagination, badges, and practice history saving.
