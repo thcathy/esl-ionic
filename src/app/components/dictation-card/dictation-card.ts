@@ -206,12 +206,18 @@ export class DictationCardComponent implements OnChanges, OnInit {
   startArticleDictation(): void {
     void this.speechService.ensureVoiceLoaded();
     const updated = this.prepareStartDictation(this.dictation, this.practiceType);
+    updated.options.practiceQuestionKeys = undefined;
+    updated.options.retryWrongWord = false;
+    updated.options.vocabPracticeHistories = [];
     this.navService.startDictation(updated);
   }
 
   startVocabDictation(type: VocabPracticeType): void {
     void this.speechService.ensureVoiceLoaded();
     const updated = this.prepareStartDictation(this.dictation, type);
+    updated.options.practiceQuestionKeys = undefined;
+    updated.options.retryWrongWord = false;
+    updated.options.vocabPracticeHistories = [];
     this.navService.startDictation(updated);
   }
 

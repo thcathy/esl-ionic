@@ -24,6 +24,7 @@ import {TranslateService} from "@ngx-translate/core";
 import {UIOptionsService} from '../../services/ui-options.service';
 import {AnalyticsService} from '../../services/analytics.service';
 import {summarizeDictationAttempt} from '../../services/analytics-events';
+import {normalizeQuestionKey} from '../../utils/dictation-progress.utils';
 
 @Component({
     selector: 'app-article-dictation',
@@ -137,6 +138,14 @@ export class ArticleDictationPage {
       this.dictation.article,
       this.articleDictationService.sentenceLengthOptionsToValue(this.dictation.sentenceLength)
     );
+    const filterKeys = this.dictation?.options?.practiceQuestionKeys;
+    if (filterKeys?.length) {
+      const allowed = new Set(filterKeys.map(k => normalizeQuestionKey('Article', k)).filter(Boolean));
+      const filtered = this.sentences.filter(s => allowed.has(normalizeQuestionKey('Article', s)));
+      if (filtered.length > 0) {
+        this.sentences = filtered;
+      }
+    }
     this.log.debug(`divided into ${this.sentences.length} sentences`);
     this.initPreload();
   }

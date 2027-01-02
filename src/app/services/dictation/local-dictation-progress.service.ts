@@ -1,0 +1,179 @@
+import {Injectable} from '@angular/core';
+import {Dictation} from '../../entity/dictation';
+import {
+  DictationType,
+  MemberDictationProgress,
+  MemberDictationQuestion,
+} from '../../entity/member-dictation-progress';
+import {VocabPracticeType} from '../../enum/vocab-practice-type.enum';
+import {
+  buildLocalProgressKey,
+  buildLocalSnapshot,
+  computeScorePct,
+  LOCAL_PROGRESS_MAX_ENTRIES,
+  MAX_ANSWER_LENGTH,
+  MAX_QUESTION_KEY_LENGTH,
+  MAX_RECENT_SCORES,
+  normalizeQuestionKey,
+  resolveProgressTitle,
+  snapshotToDictation,
+  truncateText,
+} from '../../utils/dictation-progress.utils';
+import {StorageService} from '../storage.service';
+
+export const LOCAL_DICTATION_PROGRESS_STORAGE_KEY = 'member_dictation_progress_v1';
+const SCHEMA_VERSION = 1;
+
+interface StoredProgressPayload {
+  version: number;
+  entries: MemberDictationProgress[];
+}
+
+export interface LocalQuestionAttempt {
+  questionKey: string;
+  correct: boolean;
+  lastAnswer?: string | null;
+}
+
+export interface RecordLocalRunParams {
+  dictation: Dictation;
+  dictationType: DictationType;
+  practiceType: VocabPracticeType;
+  questions: LocalQuestionAttempt[];
+  now?: Date;
+}
+
+@Injectable({ providedIn: 'root' })
+export class LocalDictationProgressService {
+  constructor(private storage: StorageService) {}
+
+  async listAll(): Promise<MemberDictationProgress[]> {
+    const entries = await this.readEntries();
+    return this.sortByRecent(entries);
+  }
+
+  async listInstantEntries(): Promise<MemberDictationProgress[]> {
+    const entries = await this.listAll();
+    return entries.filter(entry => !entry.dictationId || entry.dictationId <= 0);
+  }
+
+  async getByKey(key: string): Promise<MemberDictationProgress | null> {
+    const entries = await this.readEntries();
+    return entries.find(entry => entry.key === key) ?? null;
+  }
+
+  async getByDictationId(dictationId: number): Promise<MemberDictationProgress | null> {
+    return this.getByKey(`cloud:${dictationId}`);
+  }
+
+  async recordRun(params: RecordLocalRunParams): Promise<MemberDictationProgress> {
+    const { dictation, dictationType, practiceType } = params;
+    const nowIso = (params.now ?? new Date()).toISOString();
+
+    const normalizedQuestions = params.questions
+      .map(q => {
+        const key = truncateText(normalizeQuestionKey(dictationType, q.questionKey), MAX_QUESTION_KEY_LENGTH) ?? '';
+        return {
+          key,
+          correct: q.correct === true,
+          lastAnswer: truncateText(q.lastAnswer, MAX_ANSWER_LENGTH),
+        };
+      })
+      .filter(q => q.key.length > 0);
+
+    const runCorrect = normalizedQuestions.filter(q => q.correct).length;
+    const runWrong = normalizedQuestions.length - runCorrect;
+    const runScorePct = computeScorePct(runCorrect, normalizedQuestions.length);
+
+    const key = buildLocalProgressKey(dictation, dictationType);
+    const isCloudRef = dictation.id != null && dictation.id > 0;
+    const entries = await this.readEntries();
+    const existingIndex = entries.findIndex(entry => entry.key === key);
+    const existing = existingIndex >= 0 ? entries[existingIndex] : undefined;
+
+    const questions: Record<string, MemberDictationQuestion> = { ...(existing?.questions ?? {}) };
+    for (const q of normalizedQuestions) {
+      const prev = questions[q.key];
+      questions[q.key] = {
+        key: q.key,
+        correct: (prev?.correct ?? 0) + (q.correct ? 1 : 0),
+        wrong: (prev?.wrong ?? 0) + (q.correct ? 0 : 1),
+        lastCorrect: q.correct,
+        lastAnswer: q.lastAnswer,
+        lastPracticeDate: nowIso,
+      };
+    }
+
+    const recentScores = [
+      ...(existing?.recentScores ?? []),
+      {
+        at: nowIso,
+        type: practiceType,
+        correct: runCorrect,
+        wrong: runWrong,
+        pct: runScorePct,
+      },
+    ].slice(-MAX_RECENT_SCORES);
+
+    const entry: MemberDictationProgress = {
+      key,
+      storage: 'local',
+      dictationId: isCloudRef ? dictation.id : undefined,
+      title: resolveProgressTitle(dictation, dictationType),
+      dictationType,
+      totalAttempt: (existing?.totalAttempt ?? 0) + 1,
+      lastPracticeDate: nowIso,
+      lastPracticeType: practiceType,
+      lastCorrect: runCorrect,
+      lastWrong: runWrong,
+      lastScorePct: runScorePct,
+      recentScores,
+      questions,
+      snapshot: isCloudRef ? undefined : buildLocalSnapshot(dictation, dictationType),
+    };
+
+    const nextEntries = existingIndex >= 0
+      ? entries.map((item, idx) => (idx === existingIndex ? entry : item))
+      : [...entries, entry];
+
+    const capped = this.sortByRecent(nextEntries).slice(0, LOCAL_PROGRESS_MAX_ENTRIES);
+    await this.writeEntries(capped);
+    return entry;
+  }
+
+  async deleteByKey(key: string): Promise<void> {
+    const entries = await this.readEntries();
+    const filtered = entries.filter(entry => entry.key !== key);
+    if (filtered.length !== entries.length) {
+      await this.writeEntries(filtered);
+    }
+  }
+
+  toDictation(entry: MemberDictationProgress): Dictation {
+    return snapshotToDictation(entry);
+  }
+
+  private sortByRecent(entries: MemberDictationProgress[]): MemberDictationProgress[] {
+    return [...entries].sort((a, b) => (Date.parse(b.lastPracticeDate) || 0) - (Date.parse(a.lastPracticeDate) || 0));
+  }
+
+  private async readEntries(): Promise<MemberDictationProgress[]> {
+    try {
+      const raw = await this.storage.get(LOCAL_DICTATION_PROGRESS_STORAGE_KEY) as Partial<StoredProgressPayload> | null | undefined;
+      if (!raw || raw.version !== SCHEMA_VERSION || !Array.isArray(raw.entries)) {
+        return [];
+      }
+      return raw.entries.filter(item => item != null && typeof item.key === 'string');
+    } catch {
+      return [];
+    }
+  }
+
+  private async writeEntries(entries: MemberDictationProgress[]): Promise<void> {
+    const payload: StoredProgressPayload = {
+      version: SCHEMA_VERSION,
+      entries,
+    };
+    await this.storage.set(LOCAL_DICTATION_PROGRESS_STORAGE_KEY, payload);
+  }
+}

@@ -33,6 +33,31 @@ describe('ArticleDictationPage', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('practiceQuestionKeys filtering', () => {
+    it('filters divided sentences by normalized practiceQuestionKeys and falls back to all when none match', async () => {
+      const storageGet = component.storage.get as jasmine.Spy;
+      storageGet.and.resolveTo({
+        article: 'First sentence. Second sentence.',
+        sentenceLength: 'Short',
+        options: { practiceQuestionKeys: ['  Second   sentence. '] },
+      });
+      spyOn(component.speechService, 'getVoiceMode').and.resolveTo('local');
+      spyOn(component.articleDictationService, 'divideToSentences').and.returnValue(['First sentence.', 'Second sentence.']);
+      component.preload = jasmine.createSpyObj('DictationPreloadComponent', ['start', 'completeCategory', 'recordVoice', 'recordInterpretation']);
+
+      await component.init();
+      expect(component.sentences).toEqual(['Second sentence.']);
+
+      storageGet.and.resolveTo({
+        article: 'First sentence. Second sentence.',
+        sentenceLength: 'Short',
+        options: { practiceQuestionKeys: ['Missing sentence.'] },
+      });
+      await component.init();
+      expect(component.sentences).toEqual(['First sentence.', 'Second sentence.']);
+    });
+  });
+
   describe('Type the answer', () => {
     it('lets the learner type while Listen is still speaking', () => {
       let settleSpeech: (value: 'local') => void;

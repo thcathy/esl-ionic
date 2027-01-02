@@ -3,6 +3,7 @@ import {VocabPracticeHistory} from '../../entity/vocab-practice-history';
 import {Dictation, Dictations} from '../../entity/dictation';
 import {NavigationService} from '../../services/navigation.service';
 import {DictationService} from '../../services/dictation/dictation.service';
+import {DictationProgressService} from '../../services/dictation/dictation-progress.service';
 import {TranslateService} from '@ngx-translate/core';
 import {IonicComponentService} from '../../services/ionic-component.service';
 import {FFSAuthService} from '../../services/auth.service';
@@ -39,6 +40,7 @@ export class PracticeCompletePage implements OnInit {
 
   constructor(
     public dictationService: DictationService,
+    public dictationProgressService: DictationProgressService,
     public dictationHelper: DictationHelper,
     public vocabPracticeService: VocabPracticeService,
     public translate: TranslateService,
@@ -77,17 +79,14 @@ export class PracticeCompletePage implements OnInit {
   }
 
   createHistory() {
-    if (
-      this.fromHistory
-      || this.historySaved
-      || this.savingHistory
-      || !this.authService.isAuthenticated()
-      || this.practiceType === VocabPracticeType.Puzzle
-    ) {
+    if (this.fromHistory || this.historySaved || this.savingHistory) {
       return;
     }
 
     if (this.dictationHelper.isGeneratedDictation(this.dictation) || this.dictationHelper.isSelectVocabExercise(this.dictation)) {
+      if (!this.authService.isAuthenticated()) {
+        return;
+      }
       this.savingHistory = true;
       this.vocabPracticeService.saveHistory(this.histories, this.dictation.id)
         .subscribe({
@@ -101,15 +100,15 @@ export class PracticeCompletePage implements OnInit {
       return;
     }
 
-    if (this.dictationHelper.isInstantDictation(this.dictation)) {
+    if (!this.histories?.length) {
       return;
     }
 
     this.savingHistory = true;
-    this.dictationService.createVocabDictationHistory(this.dictation, this.mark, this.histories)
+    this.dictationProgressService.recordVocabRun(this.dictation, this.practiceType, this.mark, this.histories)
       .subscribe({
-        next: d => {
-          this.dictation = d;
+        next: result => {
+          this.dictation = result.dictation;
           this.markHistorySaved();
         },
         error: e => this.handleSaveHistoryError(e),
@@ -202,6 +201,7 @@ export class PracticeCompletePage implements OnInit {
       practiceType : type,
       retryWrongWord: retryWrongWord,
       vocabPracticeHistories: retryWrongWord ? this.histories : [],
+      practiceQuestionKeys: undefined,
     };
     void this.navigationService.retryDictation(d);
   }

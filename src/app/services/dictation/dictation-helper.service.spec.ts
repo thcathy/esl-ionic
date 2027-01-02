@@ -47,6 +47,20 @@ describe('DictationHelper', () => {
       const words = service.wordsToPractice(dictation);
       expect(words.length).toEqual(dictation.vocabs.length);
     });
+
+    it('filters words by normalized practiceQuestionKeys and falls back to all when none match', () => {
+      const dictation = <Dictation>{
+        vocabs: [{ word: 'Apple' }, { word: 'Banana' }, { word: 'Ice  Cream' }],
+        options: { practiceQuestionKeys: ['apple', 'ice cream'] },
+      };
+      expect(service.wordsToPractice(dictation)).toEqual(['Apple', 'Ice  Cream']);
+
+      const unmatched = <Dictation>{
+        vocabs: [{ word: 'Apple' }, { word: 'Banana' }],
+        options: { practiceQuestionKeys: ['nonexistent'] },
+      };
+      expect(service.wordsToPractice(unmatched)).toEqual(['Apple', 'Banana']);
+    });
   });
 
   describe('previewLine', () => {

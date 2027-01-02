@@ -7,6 +7,7 @@ import {SharedTestModule} from '../../../testing/shared-test.module';
 import {dictation1, dictation1Histories, member1} from '../../../testing/test-data';
 import {FFSAuthServiceSpy, InAppReviewServiceSpy, IonicComponentServiceSpy, ManageVocabHistoryServiceSpy, NavigationServiceSpy, StorageSpy} from '../../../testing/mocks-ionic';
 import {DictationService} from '../../services/dictation/dictation.service';
+import {DictationProgressService} from '../../services/dictation/dictation-progress.service';
 import {IonicComponentService} from '../../services/ionic-component.service';
 import {ManageVocabHistoryService} from '../../services/member/manage-vocab-history.service';
 import {StorageService} from '../../services/storage.service';
@@ -22,6 +23,7 @@ describe('ArticleDictationCompletePage', () => {
   let component: ArticleDictationCompletePage;
   let fixture: ComponentFixture<ArticleDictationCompletePage>;
   let dictationServiceSpy;
+  let dictationProgressServiceSpy;
   let authServiceSpy;
   let navigationServiceSpy;
   let inAppReviewServiceSpy;
@@ -32,6 +34,11 @@ describe('ArticleDictationCompletePage', () => {
   beforeEach(waitForAsync(() => {
     dictationServiceSpy = jasmine.createSpyObj('DictationService', ['createSentenceDictationHistory', 'isInstantDictation', 'getById']);
     dictationServiceSpy.isInstantDictation.and.callFake((d: Dictation) => !!d && d.id < 0);
+    dictationProgressServiceSpy = jasmine.createSpyObj('DictationProgressService', ['recordArticleRun']);
+    dictationProgressServiceSpy.recordArticleRun.and.callFake((dictation: Dictation) => of({
+      dictation,
+      progress: { key: dictation.id > 0 ? `cloud:${dictation.id}` : 'local:test' },
+    }));
 
     authServiceSpy = FFSAuthServiceSpy();
     authServiceSpy.isAuthenticated.and.returnValue(true);
@@ -59,6 +66,7 @@ describe('ArticleDictationCompletePage', () => {
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         { provide: DictationService, useValue: dictationServiceSpy },
+        { provide: DictationProgressService, useValue: dictationProgressServiceSpy },
         { provide: StorageService, useValue: storageSpy },
         { provide: ManageVocabHistoryService, useValue: ManageVocabHistoryServiceSpy() },
         { provide: FFSAuthService, useValue: authServiceSpy },
@@ -79,11 +87,11 @@ describe('ArticleDictationCompletePage', () => {
 
   describe('Saving sentence dictation history', () => {
     it('saves history for an authenticated run of a saved sentence dictation', async () => {
-      dictationServiceSpy.createSentenceDictationHistory.and.returnValue(NEVER);
+      dictationProgressServiceSpy.recordArticleRun.and.returnValue(NEVER);
 
       await component.init();
 
-      expect(dictationServiceSpy.createSentenceDictationHistory).toHaveBeenCalledTimes(1);
+      expect(dictationProgressServiceSpy.recordArticleRun).toHaveBeenCalledTimes(1);
     });
 
     it('persists historySaved without flipping fromHistory so re-entry does not double-save', async () => {
@@ -98,21 +106,21 @@ describe('ArticleDictationCompletePage', () => {
         store[key] = value;
         return Promise.resolve();
       });
-      dictationServiceSpy.createSentenceDictationHistory.and.returnValue(of(dictation1));
+      dictationProgressServiceSpy.recordArticleRun.and.returnValue(of({ dictation: dictation1, progress: { key: 'cloud:1' } }));
 
       await component.init();
 
-      expect(dictationServiceSpy.createSentenceDictationHistory).toHaveBeenCalledTimes(1);
+      expect(dictationProgressServiceSpy.recordArticleRun).toHaveBeenCalledTimes(1);
       expect(component.historySaved).toBeTrue();
       expect(component.fromHistory).toBeFalse();
       expect(store['historySaved']).toBeTrue();
 
       await component.init();
-      expect(dictationServiceSpy.createSentenceDictationHistory).toHaveBeenCalledTimes(1);
+      expect(dictationProgressServiceSpy.recordArticleRun).toHaveBeenCalledTimes(1);
     });
 
     it('shows a toast when saving sentence history fails', async () => {
-      dictationServiceSpy.createSentenceDictationHistory.and.returnValue(throwError(() => new Error('save failed')));
+      dictationProgressServiceSpy.recordArticleRun.and.returnValue(throwError(() => new Error('save failed')));
 
       await component.init();
 
@@ -121,7 +129,7 @@ describe('ArticleDictationCompletePage', () => {
       expect(component.historySaved).toBeFalse();
     });
 
-    it('skips saving when opened from history (fromHistory or legacy historyStored), logged out, or instant', async () => {
+    it('skips saving when opened from history (fromHistory or legacy historyStored), and delegates guest/instant runs to DictationProgressService', async () => {
       const fromHistoryParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'fromHistory': true };
       storageSpy.get.and.callFake((key: string) => Promise.resolve(fromHistoryParams[key]));
       await component.init();
@@ -129,6 +137,8 @@ describe('ArticleDictationCompletePage', () => {
       const legacyStoredParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'historyStored': true };
       storageSpy.get.and.callFake((key: string) => Promise.resolve(legacyStoredParams[key]));
       await component.init();
+
+      expect(dictationProgressServiceSpy.recordArticleRun).not.toHaveBeenCalled();
 
       const loggedOutParams = { 'dictation': dictation1, 'histories': dictation1Histories, 'fromHistory': false };
       storageSpy.get.and.callFake((key: string) => Promise.resolve(loggedOutParams[key]));
@@ -140,18 +150,18 @@ describe('ArticleDictationCompletePage', () => {
       authServiceSpy.isAuthenticated.and.returnValue(true);
       await component.init();
 
-      expect(dictationServiceSpy.createSentenceDictationHistory).not.toHaveBeenCalled();
+      expect(dictationProgressServiceSpy.recordArticleRun).toHaveBeenCalledTimes(2);
     });
   });
 
   describe('In-app review', () => {
     it('always considers review after entering whether history is saved or skipped', async () => {
-      dictationServiceSpy.createSentenceDictationHistory.and.returnValue(NEVER);
+      dictationProgressServiceSpy.recordArticleRun.and.returnValue(NEVER);
       await component.init();
       expect(inAppReviewServiceSpy.considerReview).toHaveBeenCalledTimes(1);
 
       inAppReviewServiceSpy.considerReview.calls.reset();
-      dictationServiceSpy.createSentenceDictationHistory.calls.reset();
+      dictationProgressServiceSpy.recordArticleRun.calls.reset();
       const params = {
         'dictation': dictation1,
         'histories': dictation1Histories,
@@ -160,7 +170,7 @@ describe('ArticleDictationCompletePage', () => {
       storageSpy.get.and.callFake((key: string) => Promise.resolve(params[key]));
       await component.init();
 
-      expect(dictationServiceSpy.createSentenceDictationHistory).not.toHaveBeenCalled();
+      expect(dictationProgressServiceSpy.recordArticleRun).not.toHaveBeenCalled();
       expect(inAppReviewServiceSpy.considerReview).toHaveBeenCalledTimes(1);
     });
   });

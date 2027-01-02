@@ -3,6 +3,7 @@ import {Dictation, Dictations} from '../../entity/dictation';
 import {Vocab} from '../../entity/vocab';
 import {EditDictationPageMode} from '../../pages/edit-dictation/edit-dictation-page-enum';
 import {ValidationUtils} from '../../utils/validation-utils';
+import {normalizeQuestionKey} from '../../utils/dictation-progress.utils';
 
 @Injectable({ providedIn: 'root' })
 export class DictationHelper {
@@ -96,11 +97,21 @@ export class DictationHelper {
   }
 
   wordsToPractice(dictation: Dictation): string[] {
-    return dictation.options?.retryWrongWord ?
-      (dictation.options.vocabPracticeHistories ?? [])
+    if (dictation.options?.retryWrongWord) {
+      return (dictation.options.vocabPracticeHistories ?? [])
         .filter(h => !h.correct)
-        .map(h => h.question.word)
-      : (dictation.vocabs ?? []).map(v => v.word);
+        .map(h => h.question.word);
+    }
+    const allWords = (dictation.vocabs ?? []).map(v => v.word);
+    const filterKeys = dictation.options?.practiceQuestionKeys;
+    if (filterKeys?.length) {
+      const allowed = new Set(filterKeys.map(k => normalizeQuestionKey('Vocab', k)).filter(Boolean));
+      const filtered = allWords.filter(w => allowed.has(normalizeQuestionKey('Vocab', w)));
+      if (filtered.length > 0) {
+        return filtered;
+      }
+    }
+    return allWords;
   }
 
   private vocabPreview(vocabs: Vocab[] | undefined): string {

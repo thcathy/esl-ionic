@@ -31,6 +31,7 @@ export class Dictation {
   wordContainSpace?: boolean;
   options?: Dictations.Options;
   source?: string;
+  localProgressKey?: string;
 }
 
 export namespace Dictations {
@@ -48,6 +49,7 @@ export namespace Dictations {
     pauseSeconds?: number;
     retryWrongWord?: boolean = false;
     vocabPracticeHistories?: VocabPracticeHistory[];
+    practiceQuestionKeys?: string[];
     voiceMode?: string;
     caseSensitiveSentence?: boolean = false;
     checkPunctuation?: boolean = false;
