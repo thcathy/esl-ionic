@@ -29,7 +29,7 @@ import {LocalDictationProgressService, LocalQuestionAttempt} from './local-dicta
 
 export const PROGRESS_PAGE_SIZE = 20;
 
-export interface RecordProgressResult {
+export interface SaveProgressResult {
   dictation: Dictation;
   progress: MemberDictationProgress;
 }
@@ -45,34 +45,34 @@ export class DictationProgressService {
     private readonly localProgress: LocalDictationProgressService,
   ) {}
 
-  recordVocabRun(
+  saveVocabProgress(
     dictation: Dictation,
     practiceType: VocabPracticeType,
     mark: number,
     histories: VocabPracticeHistory[],
-  ): Observable<RecordProgressResult> {
+  ): Observable<SaveProgressResult> {
     const questions = histories.map(h => ({
       vocabId: h.question?.id,
       questionKey: h.question?.word ?? '',
       correct: h.correct === true,
       lastAnswer: h.answer ?? null,
     }));
-    return this.recordRun(dictation, 'Vocab', practiceType, mark, questions);
+    return this.save(dictation, 'Vocab', practiceType, mark, questions);
   }
 
-  recordArticleRun(
+  saveArticleProgress(
     dictation: Dictation,
     practiceType: VocabPracticeType,
     totalCorrect: number,
     histories: SentenceHistory[],
-  ): Observable<RecordProgressResult> {
+  ): Observable<SaveProgressResult> {
     const questions = histories.map(h => ({
       questionKey: h.question ?? '',
       correct: (h.isCorrect?.length ?? 0) > 0 && h.isCorrect.every(Boolean),
       lastAnswer: h.answer ?? null,
     }));
     const mark = Math.floor(totalCorrect / 10);
-    return this.recordRun(dictation, 'Article', practiceType, mark, questions);
+    return this.save(dictation, 'Article', practiceType, mark, questions);
   }
 
   listPage(
@@ -137,13 +137,13 @@ export class DictationProgressService {
     return from(this.localProgress.deleteByKey(progress.key));
   }
 
-  private recordRun(
+  private save(
     dictation: Dictation,
     dictationType: DictationType,
     practiceType: VocabPracticeType,
     mark: number,
     questions: Array<LocalQuestionAttempt & { vocabId?: number }>,
-  ): Observable<RecordProgressResult> {
+  ): Observable<SaveProgressResult> {
     const isCloud = dictation.id != null && dictation.id > 0;
     if (this.authService.isAuthenticated() && isCloud) {
       const request: SaveDictationProgressRequest = {
@@ -161,7 +161,7 @@ export class DictationProgressService {
     }
 
     return from(
-      this.localProgress.recordRun({
+      this.localProgress.save({
         dictation,
         dictationType,
         practiceType,

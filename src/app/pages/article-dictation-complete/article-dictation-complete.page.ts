@@ -67,7 +67,7 @@ export class ArticleDictationCompletePage implements OnInit {
     ) {
       const practiceType = this.dictation?.options?.practiceType ?? VocabPracticeType.Spell;
       this.savingHistory = true;
-      this.dictationProgressService.recordArticleRun(this.dictation, practiceType, this.totalCorrect, this.histories)
+      this.dictationProgressService.saveArticleProgress(this.dictation, practiceType, this.totalCorrect, this.histories)
         .subscribe({
           next: result => {
             this.dictation = result.dictation;

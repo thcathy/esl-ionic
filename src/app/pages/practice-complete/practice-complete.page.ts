@@ -105,7 +105,7 @@ export class PracticeCompletePage implements OnInit {
     }
 
     this.savingHistory = true;
-    this.dictationProgressService.recordVocabRun(this.dictation, this.practiceType, this.mark, this.histories)
+    this.dictationProgressService.saveVocabProgress(this.dictation, this.practiceType, this.mark, this.histories)
       .subscribe({
         next: result => {
           this.dictation = result.dictation;

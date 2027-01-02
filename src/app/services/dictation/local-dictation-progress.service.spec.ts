@@ -37,7 +37,7 @@ describe('LocalDictationProgressService', () => {
     const dictation = instantVocab(['Apple', 'Banana']);
 
     for (let i = 0; i < 6; i++) {
-      await service.recordRun({
+      await service.save({
         dictation,
         dictationType: 'Vocab',
         practiceType: i % 2 === 0 ? VocabPracticeType.Spell : VocabPracticeType.Puzzle,
@@ -65,7 +65,7 @@ describe('LocalDictationProgressService', () => {
 
   it('keeps subset retries grouped under the parent instant entry via localProgressKey', async () => {
     const parent = instantVocab(['apple', 'banana', 'cat']);
-    const first = await service.recordRun({
+    const first = await service.save({
       dictation: parent,
       dictationType: 'Vocab',
       practiceType: VocabPracticeType.Spell,
@@ -79,7 +79,7 @@ describe('LocalDictationProgressService', () => {
 
     const reopened = service.toDictation(first);
     reopened.options = { ...reopened.options, practiceQuestionKeys: ['banana'] };
-    await service.recordRun({
+    await service.save({
       dictation: reopened,
       dictationType: 'Vocab',
       practiceType: VocabPracticeType.Paper,
@@ -97,13 +97,13 @@ describe('LocalDictationProgressService', () => {
   });
 
   it('separates instant entries from guest cloud-dictation entries', async () => {
-    await service.recordRun({
+    await service.save({
       dictation: instantVocab(['dog']),
       dictationType: 'Vocab',
       practiceType: VocabPracticeType.Spell,
       questions: [{ questionKey: 'dog', correct: true }],
     });
-    await service.recordRun({
+    await service.save({
       dictation: { id: 99, title: 'Cloud List', type: 'Vocab', vocabs: [{ word: 'fish' }] },
       dictationType: 'Vocab',
       practiceType: VocabPracticeType.Spell,
@@ -122,7 +122,7 @@ describe('LocalDictationProgressService', () => {
 
   it('evicts oldest entries beyond LOCAL_PROGRESS_MAX_ENTRIES (40)', async () => {
     for (let i = 0; i < LOCAL_PROGRESS_MAX_ENTRIES + 5; i++) {
-      await service.recordRun({
+      await service.save({
         dictation: instantVocab([`word-${i}`]),
         dictationType: 'Vocab',
         practiceType: VocabPracticeType.Spell,
@@ -141,7 +141,7 @@ describe('LocalDictationProgressService', () => {
     backingStore[LOCAL_DICTATION_PROGRESS_STORAGE_KEY] = { version: 99, entries: 'broken' };
     expect(await service.listAll()).toEqual([]);
 
-    const saved = await service.recordRun({
+    const saved = await service.save({
       dictation: instantVocab(['sun']),
       dictationType: 'Vocab',
       practiceType: VocabPracticeType.Spell,
@@ -154,7 +154,7 @@ describe('LocalDictationProgressService', () => {
   });
 
   it('rejects runs whose question keys are all blank without polluting storage', async () => {
-    await expectAsync(service.recordRun({
+    await expectAsync(service.save({
       dictation: instantVocab(['sun']),
       dictationType: 'Vocab',
       practiceType: VocabPracticeType.Spell,

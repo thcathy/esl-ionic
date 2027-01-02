@@ -59,7 +59,7 @@ describe('DictationProgressService', () => {
   beforeEach(() => {
     authSpy = jasmine.createSpyObj('FFSAuthService', ['isAuthenticated']);
     localSpy = jasmine.createSpyObj('LocalDictationProgressService', [
-      'recordRun',
+      'save',
       'listAll',
       'listInstantEntries',
       'getByDictationId',
@@ -95,7 +95,7 @@ describe('DictationProgressService', () => {
       options: { practiceType: VocabPracticeType.Puzzle, voiceMode: 'local' },
     };
 
-    const promise = firstValueFrom(service.recordVocabRun(dictation, VocabPracticeType.Puzzle, 1, [
+    const promise = firstValueFrom(service.saveVocabProgress(dictation, VocabPracticeType.Puzzle, 1, [
       { question: { id: 55, word: 'apple' } as any, correct: true, answer: 'apple' },
     ]));
 
@@ -116,14 +116,14 @@ describe('DictationProgressService', () => {
     const result = await promise;
     expect(result.dictation.options).toEqual({ practiceType: VocabPracticeType.Puzzle, voiceMode: 'local' });
     expect(result.progress.storage).toBe('cloud');
-    expect(localSpy.recordRun).not.toHaveBeenCalled();
+    expect(localSpy.save).not.toHaveBeenCalled();
   });
 
   it('posts logged-in cloud article runs with floored mark and all-segments-correct mapping', async () => {
     authSpy.isAuthenticated.and.returnValue(true);
     const dictation: Dictation = { id: 12, source: Dictations.Source.FillIn, type: 'Article' };
 
-    const promise = firstValueFrom(service.recordArticleRun(dictation, VocabPracticeType.Spell, 15, [
+    const promise = firstValueFrom(service.saveArticleProgress(dictation, VocabPracticeType.Spell, 15, [
       { question: 'Hello world.', answer: 'Hello world.', questionSegments: ['Hello', 'world.'], isCorrect: [true, true] },
       { question: 'Good bye.', answer: 'Good', questionSegments: ['Good', 'bye.'], isCorrect: [true, false] },
     ]));
@@ -140,10 +140,10 @@ describe('DictationProgressService', () => {
 
   it('routes instant dictations (logged-in or guest) and guest cloud dictations to local storage', async () => {
     const localResult = sampleLocal('local:abc', '2027-01-02T00:00:00.000Z');
-    localSpy.recordRun.and.resolveTo(localResult);
+    localSpy.save.and.resolveTo(localResult);
 
     authSpy.isAuthenticated.and.returnValue(true);
-    const instantRes = await firstValueFrom(service.recordVocabRun(
+    const instantRes = await firstValueFrom(service.saveVocabProgress(
       { id: -1, source: Dictations.Source.FillIn, type: 'Vocab', vocabs: [{ word: 'cat' }] },
       VocabPracticeType.Spell,
       1,
@@ -152,14 +152,14 @@ describe('DictationProgressService', () => {
     expect(instantRes.dictation.localProgressKey).toBe('local:abc');
 
     authSpy.isAuthenticated.and.returnValue(false);
-    const guestCloudRes = await firstValueFrom(service.recordVocabRun(
+    const guestCloudRes = await firstValueFrom(service.saveVocabProgress(
       { id: 77, source: Dictations.Source.FillIn, type: 'Vocab', vocabs: [{ word: 'cat' }] },
       VocabPracticeType.Paper,
       1,
       [{ question: { word: 'cat' } as any, correct: true, answer: '' }],
     ));
     expect(guestCloudRes.dictation.id).toBe(77);
-    expect(localSpy.recordRun).toHaveBeenCalledTimes(2);
+    expect(localSpy.save).toHaveBeenCalledTimes(2);
     httpMock.expectNone(`${baseUrl}/save`);
   });
 

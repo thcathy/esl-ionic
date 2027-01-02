@@ -35,7 +35,7 @@ export interface LocalQuestionAttempt {
   lastAnswer?: string | null;
 }
 
-export interface RecordLocalRunParams {
+export interface SaveLocalProgressParams {
   dictation: Dictation;
   dictationType: DictationType;
   practiceType: VocabPracticeType;
@@ -68,8 +68,8 @@ export class LocalDictationProgressService {
     return this.getByKey(`cloud:${dictationId}`);
   }
 
-  recordRun(params: RecordLocalRunParams): Promise<MemberDictationProgress> {
-    return this.enqueueWrite(() => this.performRecordRun(params));
+  save(params: SaveLocalProgressParams): Promise<MemberDictationProgress> {
+    return this.enqueueWrite(() => this.performSave(params));
   }
 
   deleteByKey(key: string): Promise<void> {
@@ -82,7 +82,7 @@ export class LocalDictationProgressService {
     });
   }
 
-  private async performRecordRun(params: RecordLocalRunParams): Promise<MemberDictationProgress> {
+  private async performSave(params: SaveLocalProgressParams): Promise<MemberDictationProgress> {
     const { dictation, dictationType, practiceType } = params;
     const nowIso = (params.now ?? new Date()).toISOString();
     const normalizedQuestions = this.normalizeAttempts(dictationType, params.questions);
@@ -91,9 +91,9 @@ export class LocalDictationProgressService {
       throw new Error('At least one non-blank questionKey is required');
     }
 
-    const runCorrect = normalizedQuestions.filter(q => q.correct).length;
-    const runWrong = normalizedQuestions.length - runCorrect;
-    const runScorePct = computeScorePct(runCorrect, normalizedQuestions.length);
+    const correctCount = normalizedQuestions.filter(q => q.correct).length;
+    const wrongCount = normalizedQuestions.length - correctCount;
+    const scorePct = computeScorePct(correctCount, normalizedQuestions.length);
 
     const key = buildLocalProgressKey(dictation, dictationType);
     const isCloudRef = dictation.id != null && dictation.id > 0;
@@ -107,9 +107,9 @@ export class LocalDictationProgressService {
       {
         at: nowIso,
         type: practiceType,
-        correct: runCorrect,
-        wrong: runWrong,
-        pct: runScorePct,
+        correct: correctCount,
+        wrong: wrongCount,
+        pct: scorePct,
       },
     ].slice(-MAX_RECENT_SCORES);
 
@@ -122,9 +122,9 @@ export class LocalDictationProgressService {
       totalAttempt: (existing?.totalAttempt ?? 0) + 1,
       lastPracticeDate: nowIso,
       lastPracticeType: practiceType,
-      lastCorrect: runCorrect,
-      lastWrong: runWrong,
-      lastScorePct: runScorePct,
+      lastCorrect: correctCount,
+      lastWrong: wrongCount,
+      lastScorePct: scorePct,
       recentScores,
       questions,
       snapshot: this.resolveSnapshot(dictation, dictationType, isCloudRef, existing),
